@@ -62,15 +62,17 @@ def _signed_volume(tris: list[Tri]) -> float:
                 + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6 for a, b, c in tris)
 
 
-def prism_xz(profile: list[tuple[float, float]], depth: float) -> list[Tri]:
-    """Extrude a convex (x, z) profile along y from 0 to depth, wound so normals point outwards."""
+def prism_xz(profile: list[tuple[float, float]], depth: float,
+             caps: list[tuple[int, int, int]] | None = None) -> list[Tri]:
+    """Extrude an (x, z) profile along y from 0 to depth, wound so normals point outwards.
+    `caps` triangulates the profile by vertex index; omitted, a fan from vertex 0 (convex profiles only)."""
     n = len(profile)
     front = [(x, 0.0, z) for x, z in profile]
     back = [(x, depth, z) for x, z in profile]
     out: list[Tri] = []
-    for i in range(1, n - 1):
-        out.append((front[0], front[i], front[i + 1]))
-        out.append((back[0], back[i + 1], back[i]))
+    for a, b, c in (caps or [(0, i, i + 1) for i in range(1, n - 1)]):
+        out.append((front[a], front[b], front[c]))
+        out.append((back[a], back[c], back[b]))
     for i in range(n):
         j = (i + 1) % n
         out += _quad(front[i], back[i], back[j], front[j])
@@ -100,7 +102,16 @@ def square_tube(size: float = 20.0, wall: float = 4.0, height: float = 10.0) -> 
     return out
 
 
+def cantilever(depth: float = 20.0) -> list[Tri]:
+    """A 10 mm pillar with a 3 mm shelf reaching 15 mm out at 10 mm height: a horizontal, unsupported overhang,
+    the case support-free overhang techniques (wave / arc overhangs) are for."""
+    profile = [(0, 0), (10, 0), (10, 10), (25, 10), (25, 13), (0, 13), (0, 10)]
+    caps = [(0, 1, 2), (0, 2, 6), (6, 2, 3), (6, 3, 4), (6, 4, 5)]
+    return prism_xz(profile, depth, caps)
+
+
 GENERATORS = {
+    "cantilever": cantilever,
     "square_tube": square_tube,
     "cube_20mm": lambda: box(20, 20, 20),
     "cylinder_r10_h20": lambda: cylinder(10, 20),
