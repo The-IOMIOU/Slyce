@@ -2,6 +2,7 @@
 // The Bambu LAN protocol pieces that need no printer: MQTT packets and the command/report JSON.
 #include "bambulan/Commands.hpp"
 #include "bambulan/Mqtt.hpp"
+#include "bambulan/Store.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -9,6 +10,11 @@
 #include <nlohmann/json.hpp>
 
 #include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <random>
+#include <system_error>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -173,4 +179,66 @@ TEST_CASE("A reply to a system command is read for its result", "[BambuLan]")
     REQUIRE(st.result.has_value());
     CHECK(*st.result == "SUCCESS");
     CHECK_FALSE(st.gcode_state.has_value());
+}
+
+TEST_CASE("Paired printers survive a save and load, without the access code", "[BambuLan]")
+{
+    const std::string path = (std::filesystem::temp_directory_path() / ("slyce-book-" + std::to_string(std::random_device {}()) + ".json")).string();
+    PrinterBook book;
+    book.upsert({ "01P00A000000001", "192.168.0.10", "Workshop", "" });
+    book.upsert({ "01P00A000000002", "192.168.0.11", "", "sha256//abc=" });
+    book.upsert({ "01P00A000000001", "192.168.0.99", "", "" }); // moved: new address, name kept
+    book.default_serial = "01P00A000000002";
+    std::string err;
+    REQUIRE(book.save(path, err));
+
+    const PrinterBook back = PrinterBook::load(path);
+    std::error_code   ec;
+    std::filesystem::remove(path, ec);
+    REQUIRE(back.printers.size() == 2);
+    const SavedPrinter *a = back.find("01P00A000000001");
+    REQUIRE(a != nullptr);
+    CHECK(a->ip == "192.168.0.99");
+    CHECK(a->name == "Workshop");
+    REQUIRE(back.default_printer() != nullptr);
+    CHECK(back.default_printer()->serial == "01P00A000000002");
+    CHECK(back.default_printer()->pin == "sha256//abc=");
+}
+
+TEST_CASE("The printer book file holds no access code", "[BambuLan]")
+{
+    const std::string path = (std::filesystem::temp_directory_path() / ("slyce-book-" + std::to_string(std::random_device {}()) + ".json")).string();
+    PrinterBook book;
+    book.upsert({ "01P00A000000003", "192.168.0.12", "", "" });
+    std::string err;
+    REQUIRE(book.save(path, err));
+    std::ifstream     in(path);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
+    CHECK(text.find("access") == std::string::npos);
+    CHECK(text.find("code") == std::string::npos);
+}
+
+TEST_CASE("A missing printer book loads empty", "[BambuLan]")
+{
+    const PrinterBook book = PrinterBook::load("Z:/does/not/exist/bambu-lan.json");
+    CHECK(book.printers.empty());
+    CHECK(book.default_printer() == nullptr);
+}
+
+// Touches the real credential store, so it is hidden from normal runs: run with "[BambuLanStore]".
+TEST_CASE("Access codes round-trip through the credential store", "[.][BambuLanStore]")
+{
+    if (! credential_store_available())
+        SKIP("no credential store on this system");
+    const std::string serial = "SLYCE-TEST-" + std::to_string(std::random_device {}());
+    std::string       err;
+    REQUIRE(save_access_code(serial, "12345678", err));
+    const auto code = load_access_code(serial);
+    REQUIRE(code.has_value());
+    CHECK(*code == "12345678");
+    CHECK(delete_access_code(serial));
+    CHECK_FALSE(load_access_code(serial).has_value());
 }

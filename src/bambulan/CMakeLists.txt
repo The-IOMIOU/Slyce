@@ -13,6 +13,8 @@ add_library(bambulan STATIC
     Mqtt.hpp
     Session.cpp
     Session.hpp
+    Store.cpp
+    Store.hpp
     Tls.cpp
     Tls.hpp
 )
@@ -20,7 +22,7 @@ target_include_directories(bambulan PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_include_directories(bambulan SYSTEM PUBLIC ${CMAKE_SOURCE_DIR}/deps_src)
 target_link_libraries(bambulan PUBLIC boost_headeronly libcurl OpenSSL::SSL OpenSSL::Crypto nlohmann_json)
 if (WIN32)
-    target_link_libraries(bambulan PUBLIC ws2_32 mswsock crypt32)
+    target_link_libraries(bambulan PUBLIC ws2_32 mswsock crypt32 advapi32)
     target_compile_definitions(bambulan PRIVATE -DBOOST_ALL_NO_LIB -DBOOST_USE_WINAPI_VERSION=0x602 -D_WIN32_WINNT=0x0602)
 endif()
 
