@@ -60,6 +60,7 @@ Slyce is built by two pairs, each a person working with their own Claude:
 |---|---|---|
 | Non-planar printing: slope feasibility map, banded layers, G-code collision check, test wedges ([0007](../decisions/0007-nonplanar-printing.md)) | 1 | In progress |
 | Premium UI from the approved mockups ([docs/ui](../ui/README.md)) | 2 | Handed over 2026-12-05 |
+| Design workspace that Fusion users can use without learning: layout, names, shortcuts, marking menu ([0018](../decisions/0018-design-workspace-fusion-parity.md)) | 2 (UI), 1 (missing kernel tools) | Spec written 2026-12-05 |
 | Test-print raft + brim and wave overhangs on the P1S, then merge their branches | 1 | Waiting for test prints |
 | Stress simulation, the "destruction system" ([0004](../decisions/0004-fea-solver.md)) | 1 | Next after non-planar |
 | Filament inventory: grams left, subtract per print ([0016](../decisions/0016-filament-inventory.md)) | not assigned | Proposed |
