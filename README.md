@@ -31,7 +31,8 @@ that work, and its authors keep the credit and the copyright.
 | Stress simulation with printing anisotropy, heatmaps and fix suggestions | *planned* (phase 5) |
 | Non-planar printing as technique plugins | *research* (phase 6) |
 | Simulation-driven strengthening and an AI design assistant | *planned* (phase 7) |
-| Warm, polished UI with deep customisation | *planned*; rebindable shortcuts and Python plugins already inherited |
+| Premium monochrome UI with deep customisation | *in progress* (Duo 2, see [docs/ui](docs/ui/README.md)); rebindable shortcuts and Python plugins already inherited |
+| Phone app: send prints, watch the camera, slice local files with full settings, browse online models | *planned* (last phase) |
 
 ## What works today
 

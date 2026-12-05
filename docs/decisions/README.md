@@ -13,13 +13,17 @@ where that is the truth.
 | [0004](0004-fea-solver.md) | Stress simulation: MFEM solver + CGAL mesher, built into the app | Accepted |
 | [0005](0005-bambu-connectivity.md) | Bambu printer connection | Accepted for LAN; cloud rejected for now |
 | [0006](0006-mcp-server.md) | MCP server | Accepted |
-| [0007](0007-nonplanar-printing.md) | Non-planar printing | Research record; implementation not started |
+| [0007](0007-nonplanar-printing.md) | Non-planar printing | Research; toolhead measured, feasibility map next (Duo 1) |
 | [0008](0008-gcode-parity-harness.md) | G-code parity harness vs Bambu Studio | Accepted; harness built, parity not yet measured |
 | [0009](0009-fork-history-and-branding.md) | Fork history, branding, copyright headers | Accepted |
 | [0010](0010-strengthening-and-ai.md) | Strengthening + AI design help | Proposed |
 | [0011](0011-bambu-presets.md) | Bambu presets copied exactly from Bambu Studio | Accepted; done for all models except H3C |
 | [0012](0012-bambu-engine-parity.md) | Bambu Studio engine behaviour on Bambu printers | In progress |
-| [0013](0013-support-free-overhangs.md) | Support-free overhangs: port WaveOverhangs | Accepted; port planned |
+| [0013](0013-support-free-overhangs.md) | Support-free overhangs: port WaveOverhangs | Accepted; ported on branch `wave-overhangs`, not yet test-printed |
+| [0014](0014-raft-brim-mode.md) | Raft + brim mode: one-switch bed adhesion | Implemented on branch `raft-brim`, not yet test-printed |
+| [0015](0015-phone-app.md) | Phone app: send, camera, full slicer, model browsing | Proposed (last phase) |
+| [0016](0016-filament-inventory.md) | Filament inventory: grams left per spool, subtract what each print used | Proposed |
+| [0017](0017-composable-presets.md) | Composable presets: quality-only layer presets, infill per filament, honeycomb default | Proposed |
 
 ## Licence compatibility table
 

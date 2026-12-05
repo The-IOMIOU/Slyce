@@ -1,0 +1,238 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Tiberiu Bolohan. Licensed under AGPL-3.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slyce – Process settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F2F2F2;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#5A5A5E}
+button{font:inherit;cursor:pointer}
+.dots{background-color:#0A0A0B;background-image:radial-gradient(circle,rgba(255,255,255,.17) 1px,transparent 1.3px);background-size:22px 22px}
+.lbl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#6E6E73}
+.seg{display:grid;gap:3px;padding:3px;border-radius:9px;background:#111112}
+.ctl{height:32px;border-radius:8px;border:1px solid #2C2C2E;background:#111112;color:#F2F2F2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;font-size:13px;min-width:0}
+.ctl:hover{border-color:#4A4A4E}
+.unit{color:#6E6E73;font-size:12px}
+.tile{height:58px;border-radius:10px;border:1px solid #2C2C2E;background:#111112;padding:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#A1A1A6;font-size:11px}
+</style>
+</helmet>
+<div class="dots" style="position: relative; height: 900px; overflow: hidden; color: #F2F2F2; font-family: Inter, system-ui, sans-serif; font-size: 13px">
+
+<svg viewBox="0 0 600 400" style="position: absolute; right: 60px; top: 260px; width: 520px; opacity: .55" aria-hidden="true"><ellipse cx="300" cy="230" rx="230" ry="100" fill="none" stroke="#F2F2F2" stroke-dasharray="1 5" stroke-linecap="round"></ellipse><path d="M140 223 C150 185 210 167 280 169 C370 171 450 181 468 207 C480 229 446 251 370 257 C280 265 170 263 146 245 Z" fill="#EDEDED"></path><path d="M146 197 C170 131 230 107 294 111 C350 115 370 135 390 155 C410 173 460 175 468 185 C450 157 370 147 280 145 C210 143 150 161 140 199 Z" fill="#1C1C1E" stroke="#3A3A3C"></path></svg>
+
+<section aria-label="Process settings" style="position: absolute; left: 16px; top: 16px; bottom: 16px; width: 780px; display: flex; flex-direction: column; background: rgba(20,20,21,.96); border: 1px solid rgba(255,255,255,.08); border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.6); overflow: hidden">
+
+<div style="padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #222224">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="3" width="15" height="4" rx="2" fill="#F2F2F2"></rect><rect x="5" y="9" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".6"></rect><rect x="2" y="15" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".3"></rect></svg>
+<div style="flex: 1"><div style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 17px; font-weight: 600">Process settings</div><div style="color: #8E8E93; font-size: 12px; margin-top: 2px">Quality <span style="color: #F2F2F2">{{qualityName}}</span> + Strength <span style="color: #F2F2F2">My strong</span> + infill from <span style="color: #F2F2F2">PLA Tough+</span></div></div>
+<button style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #2C2C2E; background: transparent; color: #F2F2F2">Save preset</button>
+<a href="Main.dc.html" aria-label="Close settings" style="width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #A1A1A6; border: 1px solid #2C2C2E">✕</a>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+<label style="flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 9px; background: #111112; border: 1px solid #2C2C2E; color: #6E6E73">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+<input placeholder="Search settings, e.g. seam, brim, ironing" aria-label="Search settings" style="flex: 1; border: 0; outline: 0; background: transparent; color: #F2F2F2; font: inherit">
+</label>
+<div class="seg" role="group" aria-label="Apply to" style="grid-template-columns: repeat(3, auto)">
+<sc-for list="{{scopes}}" as="s" hint-placeholder-count="3"><button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="{{s.style}}">{{s.label}}</button></sc-for>
+</div>
+<div class="seg" role="group" aria-label="Detail level" style="grid-template-columns: repeat(3, auto)">
+<sc-for list="{{modes}}" as="s" hint-placeholder-count="3"><button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="{{s.style}}">{{s.label}}</button></sc-for>
+</div>
+</div>
+</div>
+
+<div style="flex: 1; display: flex; min-height: 0">
+<nav aria-label="Setting tabs" style="width: 170px; flex: none; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid #222224">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="8">
+<button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}"><span>{{t.name}}</span><sc-if value="{{t.hasCount}}" hint-placeholder-val="{{ false }}"><span style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #F2F2F2; color: #0A0A0B; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{t.count}}</span></sc-if></button>
+</sc-for>
+</nav>
+
+<div style="flex: 1; min-width: 0; overflow: auto; padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{isQuality}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #19191A">
+<div style="display: flex; justify-content: space-between"><span class="lbl">Quality preset</span><span style="color: #6E6E73; font-size: 12px">Changes layer height and surface quality only</span></div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{qualities}}" as="q" hint-placeholder-count="6"><button onClick="{{q.pick}}" aria-pressed="{{q.on}}" style="{{q.style}}"><span style="font-weight: 600">{{q.h}}</span><span style="font-size: 11px">{{q.name}}</span></button></sc-for>
+</div>
+<div style="color: #8E8E93; font-size: 12px">Walls, infill and supports stay as they are. Top and bottom shells keep their thickness in mm, so the part stays as strong at any layer height.</div>
+</div>
+</sc-if>
+<sc-if value="{{isStrength}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl">Infill pattern · {{patternCount}} patterns</span><span style="display: flex; align-items: center; gap: 8px; color: #C7C7CC; font-size: 12px">Remember for PLA Tough+<button aria-label="Remember this infill for PLA Tough+" aria-pressed="{{remember}}" onClick="{{flipRemember}}" style="{{rememberTrack}}"><span style="{{rememberKnob}}"></span></button></span></div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{patterns}}" as="p" hint-placeholder-count="12"><button class="tile" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}"><svg width="44" height="22" viewBox="0 0 44 26" aria-hidden="true"><path d="{{p.d}}" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg><span>{{p.name}}</span><span style="{{p.badgeStyle}}">default</span></button></sc-for>
+</div>
+<div style="color: #8E8E93; font-size: 12px">{{patternNote}}</div>
+</div>
+</sc-if>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div class="lbl">{{g.title}}</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; padding: 12px; border-radius: 12px; background: #19191A">
+<sc-for list="{{g.fields}}" as="f" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 10px">
+<span style="display: flex; align-items: center; gap: 6px; min-width: 0"><sc-if value="{{f.modified}}" hint-placeholder-val="{{ false }}"><span title="Changed from the system preset" style="width: 6px; height: 6px; border-radius: 50%; background: #F2F2F2; flex: none"></span></sc-if><span style="{{f.labelStyle}}">{{f.label}}</span></span>
+<sc-if value="{{f.isToggle}}" hint-placeholder-val="{{ false }}"><button aria-label="{{f.label}}" aria-pressed="{{f.on}}" style="{{f.track}}"><span style="{{f.knob}}"></span></button></sc-if>
+<sc-if value="{{f.isValue}}" hint-placeholder-val="{{ true }}"><button class="ctl" aria-label="{{f.label}}"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.value}}</span><span class="unit">{{f.unit}}</span></button></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'Strength', scope: 'Global', mode: 'Advanced', pattern: 'Honeycomb', quality: '0.20', remember: true };
+  }
+  seg(items, key) {
+    return items.map((label) => {
+      const on = this.state[key] === label;
+      return { label, on: on ? 'true' : 'false', pick: () => this.setState({ [key]: label }),
+        style: 'height: 28px; padding: 0 10px; border: 0; border-radius: 7px; font-size: 12px; background: ' + (on ? '#F2F2F2' : 'transparent') + '; color: ' + (on ? '#0A0A0B' : '#8E8E93') + '; font-weight: ' + (on ? '600' : '400') };
+    });
+  }
+  renderVals() {
+    // [label, value, unit, modified]; value true/false = a switch.
+    const T = {
+      Quality: [
+        ['Layer height', [['Layer height', '0.20', 'mm'], ['First layer height', '0.20', 'mm']]],
+        ['Line width', [['Default', '0.42', 'mm'], ['First layer', '0.50', 'mm'], ['Outer wall', '0.42', 'mm'], ['Inner wall', '0.45', 'mm'], ['Top surface', '0.42', 'mm'], ['Sparse infill', '0.45', 'mm']]],
+        ['Seam', [['Seam position', 'Aligned', ''], ['Scarf joint seam', 'None', ''], ['Seam gap', '15', '%'], ['Wipe on loops', false]]],
+        ['Precision', [['Slice gap closing radius', '0.049', 'mm'], ['Resolution', '0.012', 'mm'], ['Arc fitting', false], ['X-Y hole compensation', '0', 'mm'], ['Elephant foot compensation', '0.15', 'mm'], ['Wall generator', 'Arachne', '']]],
+        ['Ironing', [['Ironing type', 'No ironing', ''], ['Ironing pattern', 'Rectilinear', '']]],
+      ],
+      Strength: [
+        ['Walls', [['Wall loops', '3', '', true], ['Detect thin wall', false], ['Alternate extra wall', false], ['Wall order', 'Inner, then outer', '']]],
+        ['Top and bottom shells', [['Top surface pattern', 'Monotonic line', ''], ['Top shell layers', '5', ''], ['Top shell thickness', '1.0', 'mm'], ['Bottom surface pattern', 'Monotonic', ''], ['Bottom shell layers', '3', ''], ['Bottom shell thickness', '0', 'mm']]],
+        ['Sparse infill', [['Density', '25', '%', true], ['Pattern', 'Honeycomb', '', true], ['Infill direction', '45', '°'], ['Anchor length', '400', '%'], ['Internal solid infill', 'Rectilinear', ''], ['Combine infill every', '1', 'layers']]],
+      ],
+      Speed: [
+        ['First layer', [['First layer', '50', 'mm/s'], ['First layer infill', '105', 'mm/s']]],
+        ['Other layers', [['Outer wall', '200', 'mm/s'], ['Inner wall', '300', 'mm/s'], ['Sparse infill', '270', 'mm/s'], ['Internal solid infill', '250', 'mm/s'], ['Top surface', '200', 'mm/s'], ['Gap infill', '250', 'mm/s']]],
+        ['Travel and acceleration', [['Travel', '500', 'mm/s'], ['Normal printing', '10000', 'mm/s²'], ['Outer wall', '5000', 'mm/s²'], ['Top surface', '2000', 'mm/s²'], ['First layer', '500', 'mm/s²'], ['Slow down for overhangs', true]]],
+      ],
+      Support: [
+        ['Support', [['Enable support', false], ['Type', 'Tree (auto)', ''], ['Style', 'Default', ''], ['Threshold angle', '30', '°'], ['On build plate only', true]]],
+        ['Raft', [['Raft layers', '2', '', true], ['Raft contact Z distance', '0.10', 'mm'], ['Raft expansion', '1.5', 'mm'], ['First layer density', '90', '%']]],
+        ['Advanced', [['Top Z distance', '0.20', 'mm'], ['Bottom Z distance', '0.20', 'mm'], ['Top interface layers', '2', ''], ['Interface pattern', 'Rectilinear', '']]],
+      ],
+      Adhesion: [
+        ['One switch', [['Raft + brim mode', true, '', true]]],
+        ['Brim', [['Brim type', 'Outer only', ''], ['Brim width', '10', 'mm', true], ['Brim-object gap', '0', 'mm', true], ['Brim follows raft edge', true]]],
+        ['Skirt', [['Skirt loops', '0', ''], ['Skirt distance', '2', 'mm'], ['Skirt height', '1', 'layers'], ['Draft shield', 'Disabled', '']]],
+      ],
+      Styles: [
+        ['Print style', [['Style', 'Standard', ''], ['Spiral vase', false], ['Fuzzy skin', 'None', ''], ['Fuzzy skin thickness', '0.30', 'mm'], ['Fuzzy skin point distance', '0.80', 'mm']]],
+        ['Overhangs', [['Wave overhangs', false], ['Make overhangs printable', false], ['Non-planar layers', 'Off', ''], ['Feasibility check', 'Before slicing', '']]],
+      ],
+      Multimaterial: [
+        ['Prime tower', [['Enable', true], ['Width', '35', 'mm'], ['Prime volume', '45', 'mm³'], ['Brim width', '3', 'mm']]],
+        ['Filament per feature', [['Walls', 'AMS 1', ''], ['Sparse infill', 'AMS 1', ''], ['Solid infill', 'AMS 1', ''], ['Support', 'AMS 1', '']]],
+      ],
+      Others: [
+        ['G-code output', [['Exclude objects', true], ['Reduce infill retraction', true], ['File name', '{input_filename_base}', '']]],
+        ['Post-processing', [['Scripts', 'None', ''], ['Notes', 'None', '']]],
+      ],
+    };
+    const tabNames = Object.keys(T);
+    const modifiedIn = (name) => T[name].reduce((n, [, fs]) => n + fs.filter((f) => f[3]).length, 0);
+    const tabs = tabNames.map((name) => {
+      const on = this.state.tab === name;
+      const count = modifiedIn(name);
+      return { name, count: String(count), hasCount: count > 0, on: on ? 'true' : 'false', pick: () => this.setState({ tab: name }),
+        style: 'height: 36px; padding: 0 10px; border: 0; border-radius: 9px; display: flex; align-items: center; justify-content: space-between; text-align: left; font-size: 13px; background: ' + (on ? '#2A2A2C' : 'transparent') + '; color: ' + (on ? '#F2F2F2' : '#A1A1A6') + '; font-weight: ' + (on ? '600' : '400') };
+    });
+    const groups = T[this.state.tab].map(([title, fs]) => ({
+      title,
+      fields: fs.map(([label, value, unit, modified]) => {
+        const isToggle = typeof value === 'boolean';
+        return {
+          label, unit: unit || '', modified: !!modified, isToggle, isValue: !isToggle,
+          value: isToggle ? '' : (this.state.tab === 'Strength' && label === 'Pattern' ? this.state.pattern : value),
+          on: value === true ? 'true' : 'false',
+          labelStyle: 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: ' + (modified ? '#F2F2F2' : '#C7C7CC') + '; font-weight: ' + (modified ? '500' : '400'),
+          track: 'justify-self: end; width: 40px; height: 24px; border-radius: 999px; border: 0; padding: 3px; display: flex; justify-content: ' + (value === true ? 'flex-end' : 'flex-start') + '; background: ' + (value === true ? '#F2F2F2' : '#2C2C2E'),
+          knob: 'width: 18px; height: 18px; border-radius: 50%; background: ' + (value === true ? '#0A0A0B' : '#8E8E93'),
+        };
+      }),
+    }));
+    // The engine's sparse infill patterns (PrintConfig.cpp s_keys_map_InfillPattern), with a short note each.
+    const diag = 'M0 26L26 0M10 26L36 0M20 26L44 2', cross = 'M0 0l26 26M10 0l26 26M20 0l24 24';
+    const hex = 'M2 9l5-4h8l5 4-5 4H7zM22 9l5-4h8l5 4-5 4h-8zM12 17l5-4h8l5 4-5 4h-8z';
+    const wave = 'M0 13c6-10 10-10 16 0s10 10 16 0 10-10 12-4M0 5c6-6 10 6 16 0s10-6 16 0 10 6 12 0M0 21c6-6 10 6 16 0s10-6 16 0 10 6 12 0';
+    const pats = [
+      ['Honeycomb', hex, 'Strong in every direction in the layer plane; slower to print than grid.'],
+      ['Grid', 'M0 6h44M0 13h44M0 20h44M8 0v26M18 0v26M28 0v26M38 0v26', 'Fast and stiff; the usual default.'],
+      ['Gyroid', wave, 'Even strength in all directions; good for flexible filaments.'],
+      ['Cubic', diag + cross, 'Strong 3D lattice, prints quickly.'],
+      ['Adaptive cubic', diag + 'M30 0l14 14', 'Denser near walls, sparse inside: saves filament.'],
+      ['Quarter cubic', diag, 'A lighter cubic variant.'],
+      ['Support cubic', 'M0 26L26 0M10 26L36 0', 'Only where the top surface needs support.'],
+      ['Lightning', 'M22 26V14l-8-8M22 14l8-6M14 6l-6-6M30 8l8-8M14 6l4-6', 'Minimal: only supports the top. Fastest, weakest.'],
+      ['Triangles', 'M0 26L22 0L44 26M0 13h44M11 26L22 13L33 26', 'Rigid in-plane triangles.'],
+      ['Tri-hexagon', 'M0 26L22 0L44 26M22 26L0 0M44 0L22 26M0 13h44', 'Stars of triangles and hexagons.'],
+      ['3D honeycomb', hex + 'M2 22h40', 'Honeycomb that changes with height.'],
+      ['Lateral honeycomb', 'M0 6l8 7-8 7M14 6l8 7-8 7M28 6l8 7-8 7', 'Honeycomb turned sideways.'],
+      ['Lateral lattice', 'M0 0l22 26 22-26M0 26l22-26 22 26', 'Sideways lattice.'],
+      ['Cross hatch', 'M0 4h44M0 10h44M0 16h44M0 22h44M6 0v26M20 0v26M34 0v26', 'Alternating hatched layers.'],
+      ['TPMS-D', 'M0 13c11-12 11 12 22 0s11 12 22 0M11 0c-12 11 12 11 0 22', 'Triply periodic minimal surface (diamond).'],
+      ['TPMS-FK', 'M0 13c11-12 11 12 22 0s11 12 22 0M33 0c-12 11 12 11 0 22', 'Triply periodic minimal surface (Fischer-Koch).'],
+      ['Rectilinear', 'M0 4h44M0 10h44M0 16h44M0 22h44', 'Parallel lines, alternating direction each layer.'],
+      ['Aligned rectilinear', 'M0 4h44M0 10h44M0 16h44M0 22h44M0 4v18', 'Parallel lines, same direction every layer.'],
+      ['Line', 'M0 4h44M0 13h44M0 22h44', 'Single lines, light.'],
+      ['Zig-zag', 'M0 20l8-14 8 14 8-14 8 14 8-14 4 7', 'Continuous zig-zag.'],
+      ['Cross zag', 'M0 20l8-14 8 14 8-14 8 14 8-14M0 6l8 14 8-14 8 14 8-14 8 14', 'Crossed zig-zags.'],
+      ['Locked zag', 'M0 20l8-14 8 14 8-14 8 14 8-14M0 13h44', 'Interlocked zig-zags.'],
+      ['Concentric', 'M3 3h38v20H3zM9 8h26v10H9zM15 12h14v2H15z', 'Follows the outline.'],
+      ['Hilbert curve', 'M4 22V14h8v8h8V4H4M28 22V4h12v18', 'Space-filling curve; decorative.'],
+      ['Archimedean chords', 'M22 13m-4 0a4 4 0 1 0 8 0a8 8 0 1 0 -16 0a12 12 0 1 0 24 0', 'Spiral arcs; decorative.'],
+      ['Octagram spiral', 'M22 3l5 7 9-1-5 8 5 8-9-1-5 7-5-7-9 1 5-8-5-8 9 1z', 'Star spiral; decorative.'],
+    ];
+    const patterns = pats.map(([name, d]) => {
+      const on = this.state.pattern === name;
+      return { name, d, on: on ? 'true' : 'false', pick: () => this.setState({ pattern: name }),
+        badgeStyle: name === 'Honeycomb' ? 'font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: #6E6E73' : 'display: none',
+        style: 'height: 66px; border-color: ' + (on ? '#F2F2F2' : '#2C2C2E') + '; color: ' + (on ? '#F2F2F2' : '#8E8E93') };
+    });
+    const picked = pats.find(([name]) => name === this.state.pattern) || pats[0];
+    const remember = !!this.state.remember;
+    const Q = [['0.08', 'Extra fine'], ['0.12', 'Fine'], ['0.16', 'Optimal'], ['0.20', 'Standard'], ['0.24', 'Draft'], ['0.28', 'Extra draft']];
+    const qualities = Q.map(([h, name]) => {
+      const on = this.state.quality === h;
+      return { h: h + ' mm', name, on: on ? 'true' : 'false', pick: () => this.setState({ quality: h }),
+        style: 'height: 52px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px solid ' + (on ? '#F2F2F2' : '#2C2C2E') + '; background: ' + (on ? '#F2F2F2' : 'transparent') + '; color: ' + (on ? '#0A0A0B' : '#C7C7CC') };
+    });
+    const qName = Q.find(([h]) => h === this.state.quality);
+    return {
+      tabs, groups, patterns, isStrength: this.state.tab === 'Strength', isQuality: this.state.tab === 'Quality',
+      patternCount: String(pats.length), patternNote: picked[0] + ': ' + picked[2] + (remember ? ' Saved with PLA Tough+, so it comes back whenever you load that filament.' : ''),
+      remember: remember ? 'true' : 'false', flipRemember: () => this.setState({ remember: !remember }),
+      rememberTrack: 'width: 34px; height: 20px; border-radius: 999px; border: 0; padding: 2px; display: flex; justify-content: ' + (remember ? 'flex-end' : 'flex-start') + '; background: ' + (remember ? '#F2F2F2' : '#2C2C2E'),
+      rememberKnob: 'width: 16px; height: 16px; border-radius: 50%; background: ' + (remember ? '#0A0A0B' : '#8E8E93'),
+      qualities, qualityName: qName[0] + ' mm ' + qName[1],
+      scopes: this.seg(['Global', 'Sole', 'Heel counter'], 'scope'),
+      modes: this.seg(['Simple', 'Advanced', 'Expert'], 'mode'),
+    };
+  }
+}
+</script>
+</body>
+</html>

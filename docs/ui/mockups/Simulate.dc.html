@@ -1,0 +1,200 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Tiberiu Bolohan. Licensed under AGPL-3.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slyce – Simulate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F2F2F2;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#5A5A5E}
+button{font:inherit;cursor:pointer}
+.dots{background-color:#0A0A0B;background-image:radial-gradient(circle,rgba(255,255,255,.17) 1px,transparent 1.3px);background-size:22px 22px}
+.panel{position:absolute;top:16px;bottom:16px;width:330px;box-sizing:border-box;padding:22px 16px 16px;display:flex;flex-direction:column;gap:10px;overflow:auto;background:rgba(20,20,21,.94);border:1px solid rgba(255,255,255,.08);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.sec{padding:14px;border-radius:14px;background:#19191A;display:flex;flex-direction:column;gap:10px}
+.lbl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#6E6E73}
+.num{font-family:'Space Grotesk',Inter,sans-serif;font-weight:600}
+.seg{display:grid;gap:3px;padding:3px;border-radius:9px;background:#111112}
+.seg button{height:30px;border:0;border-radius:7px;background:transparent;color:#8E8E93}
+.row{display:flex;justify-content:space-between}
+@keyframes bulge{0%{transform:scale(1,1)}55%{transform:scale(1.05,1)}70%{transform:scale(1.06,1)}100%{transform:scale(1,1)}}
+@keyframes lift{0%,62%{transform:translate(0,0) rotate(0)}100%{transform:translate(46px,-120px) rotate(-16deg)}}
+@keyframes crack{0%,50%{stroke-dashoffset:1}68%{stroke-dashoffset:0}100%{stroke-dashoffset:0}}
+@keyframes stress{0%{opacity:0}55%{opacity:.35}66%{opacity:.5}100%{opacity:.12}}
+@keyframes frag{0%,64%{opacity:0;transform:translate(0,0) rotate(0)}68%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+@keyframes sweep{from{width:0}to{width:100%}}
+.join{position:absolute;top:0;left:50%;transform:translateX(-50%);height:24px;padding:0 16px;border:0;background:transparent;color:#6E6E73;font-size:11px}
+</style>
+</helmet>
+<div class="dots" style="position: relative; height: 900px; overflow: hidden; color: #F2F2F2; font-family: Inter, system-ui, sans-serif; font-size: 13px">
+
+<svg viewBox="0 0 900 600" preserveAspectRatio="xMidYMid meet" style="position: absolute; left: 346px; right: 346px; top: 40px; bottom: 120px; width: calc(100% - 692px); height: calc(100% - 160px)" aria-hidden="true">
+<polygon points="450,400 700,480 450,560 200,480" fill="#121213" stroke="rgba(255,255,255,.22)"></polygon>
+<g stroke="rgba(255,255,255,.09)"><line x1="500" y1="416" x2="250" y2="496"></line><line x1="550" y1="432" x2="300" y2="512"></line><line x1="600" y1="448" x2="350" y2="528"></line><line x1="650" y1="464" x2="400" y2="544"></line><line x1="400" y1="416" x2="650" y2="496"></line><line x1="350" y1="432" x2="600" y2="512"></line><line x1="300" y1="448" x2="550" y2="528"></line><line x1="250" y1="464" x2="500" y2="544"></line></g>
+<g style="{{bodyAnim}}">
+<path d="M330 296 L330 440 A120 34 0 0 0 570 440 L570 296 A120 34 0 0 1 330 296 Z" fill="#E6E6E8"></path>
+<g stroke="rgba(0,0,0,.14)" fill="none"><path d="M330 350 A120 34 0 0 0 570 350"></path><path d="M330 390 A120 34 0 0 0 570 390"></path></g>
+</g>
+<g style="{{capAnim}}">
+<path d="M330 150 L330 296 A120 34 0 0 0 570 296 L570 150 Z" fill="#E6E6E8"></path>
+<g stroke="rgba(0,0,0,.14)" fill="none"><path d="M330 190 A120 34 0 0 0 570 190"></path><path d="M330 230 A120 34 0 0 0 570 230"></path><path d="M330 270 A120 34 0 0 0 570 270"></path></g>
+<ellipse cx="450" cy="150" rx="120" ry="34" fill="#F4F4F5" stroke="#BDBDC2"></ellipse>
+<ellipse cx="450" cy="150" rx="70" ry="20" fill="none" stroke="#0A0A0B" stroke-opacity=".5" stroke-dasharray="3 4"></ellipse>
+</g>
+<path d="M330 256 A120 34 0 0 0 570 256 L570 336 A120 34 0 0 1 330 336 Z" fill="#FF453A" style="{{stressAnim}}"></path>
+<path d="M330 296 A120 34 0 0 0 570 296" pathLength="1" stroke="#FF453A" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-dasharray="1 1" style="{{crackAnim}}"></path>
+<sc-for list="{{frags}}" as="f" hint-placeholder-count="5"><path d="{{f.d}}" fill="{{f.fill}}" style="{{f.style}}"></path></sc-for>
+</svg>
+
+<div style="position: absolute; left: 362px; right: 362px; top: 20px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+<span style="padding: 6px 10px; border-radius: 8px; background: #19191A; color: #A1A1A6">Deformation ×20 · Scenario 1 of 3</span>
+<span style="padding: 6px 10px; border-radius: 8px; background: #19191A; color: #A1A1A6">Illustration, not a real result</span>
+</div>
+
+<div role="alert" style="position: absolute; left: 50%; top: 300px; transform: translateX(-10%); display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 12px; background: rgba(58,16,14,.92); border: 1px solid rgba(255,69,58,.55)">
+<span style="font-weight: 700; letter-spacing: .06em; color: #FF6B61">LAYER SPLIT AT 52 PSI</span>
+<span style="color: #E5C7C4">Layers 14–15, starting at the seam</span>
+</div>
+
+<div style="position: absolute; left: 362px; right: 362px; bottom: 20px; padding: 12px 14px; border-radius: 14px; background: rgba(20,20,21,.94); border: 1px solid rgba(255,255,255,.08); display: flex; align-items: center; gap: 14px">
+<button onClick="{{play}}" aria-label="Play the failure" style="width: 40px; height: 40px; border-radius: 50%; border: 0; background: #F2F2F2; color: #0A0A0B; display: flex; align-items: center; justify-content: center; flex: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg></button>
+<div style="flex: 1; min-width: 0">
+<div class="row" style="font-size: 12px; margin-bottom: 8px"><span style="color: #F2F2F2; font-weight: 500">Failure, 300 ms around the burst</span><span style="color: #8E8E93">{{speedNote}}</span></div>
+<div style="position: relative; height: 6px; border-radius: 3px; background: #2C2C2E; overflow: hidden"><div style="{{playhead}}"></div></div>
+<div class="row" style="color: #6E6E73; font-size: 11px; margin-top: 6px"><span>wall bulges</span><span>crack runs round the seam</span><span>cap tears off</span></div>
+</div>
+<div class="seg" role="group" aria-label="Playback speed" style="grid-template-columns: repeat(3, minmax(0, 1fr)); width: 270px; flex: none">
+<sc-for list="{{speeds}}" as="s" hint-placeholder-count="3"><button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="{{s.style}}">{{s.label}}</button></sc-for>
+</div>
+</div>
+
+<section class="panel" aria-label="Test setup" style="left: 16px">
+<button class="join" aria-label="Join the two menus">join</button>
+<div style="display: flex; align-items: center; gap: 10px; margin-top: 12px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="3" width="15" height="4" rx="2" fill="#F2F2F2"></rect><rect x="5" y="9" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".6"></rect><rect x="2" y="15" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".3"></rect></svg>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 600">Slyce</span>
+<span style="flex: 1"></span><a href="Main.dc.html" style="font-size: 12px">Prepare</a>
+</div>
+<div class="sec"><div class="lbl">Test</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{tests}}" as="t" hint-placeholder-count="6"><button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}">{{t.name}}</button></sc-for>
+</div></div>
+<div class="sec"><div class="row"><span class="lbl">Pressure emitter</span><span style="color: #6E6E73; font-size: 12px">Chamber 1</span></div>
+<div class="seg" style="grid-template-columns: repeat(4, minmax(0, 1fr))"><button>Ball</button><button>Jet</button><button>Face</button><button style="background: #2C2C2E; color: #F2F2F2; font-weight: 500">Fill</button></div>
+<div class="row"><span>Profile</span><span style="color: #A1A1A6">Ramp until failure</span></div>
+<div class="row"><span>Ramp rate</span><span style="color: #A1A1A6">5 psi / s</span></div>
+<div class="row"><span>Gas</span><span style="color: #A1A1A6">Air, unlimited</span></div>
+</div>
+<div class="sec"><div class="lbl">Material · from filament</div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 14px; height: 14px; border-radius: 50%; background: #161616; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2)"></span><span style="font-weight: 600">Bambu PLA Tough+</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><div><div style="color: #8E8E93; font-size: 12px">Along layers</div><div class="num" style="font-size: 16px">34.9 MPa</div></div><div><div style="color: #8E8E93; font-size: 12px">Across layers</div><div class="num" style="font-size: 16px">20.9 MPa</div></div></div>
+<div style="color: #6E6E73; font-size: 12px">Bambu data sheet V3.0 · not calibrated with your prints yet</div>
+</div>
+<div class="sec"><div class="lbl">Detail</div>
+<div class="seg" style="grid-template-columns: repeat(3, minmax(0, 1fr))"><button>Preview</button><button style="background: #2C2C2E; color: #F2F2F2; font-weight: 500">Standard</button><button>Detailed</button></div>
+</div>
+<span style="flex: 1"></span>
+<button style="height: 44px; border-radius: 12px; border: 0; background: #F2F2F2; color: #0A0A0B; font-weight: 600">Run test</button>
+</section>
+
+<section class="panel" aria-label="Results" style="right: 16px">
+<button class="join" aria-label="Join the two menus">join</button>
+<div style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 16px; font-weight: 600; margin-top: 12px">Air chamber · pressure</div>
+<div class="sec"><div class="lbl">Failure report</div>
+<div style="display: flex; align-items: baseline; gap: 8px"><span class="num" style="font-size: 30px; color: #FF6B61">52 psi</span><span style="color: #A1A1A6">burst, worst likely case</span></div>
+<div style="color: #A1A1A6">Range across scenarios 52–80 psi</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 8px; border-top: 1px solid #2C2C2E"><div><div style="color: #8E8E93; font-size: 12px">Stored energy</div><div class="num" style="font-size: 16px">38 J</div></div><div><div style="color: #8E8E93; font-size: 12px">Peak stress</div><div class="num" style="font-size: 16px">20.1 MPa</div></div></div>
+<div style="color: #6E6E73; font-size: 12px">38 J is about dropping 1 kg from 3.9 m.</div>
+</div>
+<div class="sec"><div class="lbl">Ranked scenarios</div>
+<sc-for list="{{scenarios}}" as="s" hint-placeholder-count="3"><div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="width: 22px; height: 22px; border-radius: 6px; background: #2C2C2E; display: flex; align-items: center; justify-content: center; flex: none; font-size: 12px">{{s.rank}}</span><div><div style="font-weight: 500">{{s.what}}</div><div style="color: #8E8E93; font-size: 12px">{{s.when}}</div></div></div></sc-for>
+</div>
+<div class="sec"><div class="row"><span class="lbl">Safe rating</span><span style="color: #6E6E73; font-size: 12px">÷3 safety factor</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="padding: 10px; border-radius: 10px; background: rgba(10,38,74,.7); border: 1px solid rgba(10,132,255,.4)"><div style="color: #8FB8E8; font-size: 11px">Short-term</div><div class="num" style="font-size: 18px; color: #64A8FF">17 psi</div></div>
+<div style="padding: 10px; border-radius: 10px; background: rgba(10,38,74,.7); border: 1px solid rgba(10,132,255,.4)"><div style="color: #8FB8E8; font-size: 11px">Sustained</div><div class="num" style="font-size: 18px; color: #64A8FF">9 psi</div></div>
+<div style="padding: 10px; border-radius: 10px; background: rgba(10,38,74,.7); border: 1px solid rgba(10,132,255,.4)"><div style="color: #8FB8E8; font-size: 11px">Repeated</div><div class="num" style="font-size: 18px; color: #64A8FF">6 psi</div></div>
+</div>
+<div style="color: #6E6E73; font-size: 12px">Estimate until calibrated with your own test prints.</div>
+</div>
+<span style="flex: 1"></span>
+<div style="display: flex; gap: 8px"><button style="flex: 1; height: 44px; border-radius: 12px; border: 0; background: #F2F2F2; color: #0A0A0B; font-weight: 600">Reinforce and retest</button><button style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #3A3A3C; background: transparent; color: #F2F2F2">Compare</button></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { test: 'Pressure', speed: 1, run: 0 };
+  }
+  componentWillUnmount() { clearTimeout(this.restart); }
+  renderVals() {
+    // Playback of the 300 ms failure window: real time, 10x and 100x slower.
+    const speeds = [
+      { label: 'Real time', factor: 1 },
+      { label: '10× slower', factor: 10 },
+      { label: '100× slower', factor: 100 },
+    ];
+    const speed = speeds[this.state.speed];
+    const dur = (0.3 * speed.factor).toFixed(2) + 's';
+    const running = this.state.run > 0;
+    const anim = (name, origin) => running ? 'transform-box: fill-box; transform-origin: ' + origin + '; animation: ' + name + ' ' + dur + ' cubic-bezier(.3,.6,.3,1) forwards;' : '';
+    const play = () => {
+      this.setState({ run: 0 });
+      clearTimeout(this.restart);
+      this.restart = setTimeout(() => this.setState({ run: 1 }), 30);
+    };
+    const fragDefs = [
+      ['M440 292 l14 -4 l6 10 l-12 6 z', '#E6E6E8', '-70px', '-40px', '-140deg'],
+      ['M500 300 l12 -2 l2 12 l-10 2 z', '#E6E6E8', '90px', '-60px', '160deg'],
+      ['M380 298 l10 2 l-2 9 l-10 -3 z', '#FF453A', '-110px', '10px', '-90deg'],
+      ['M540 294 l8 0 l2 8 l-8 2 z', '#E6E6E8', '120px', '30px', '200deg'],
+      ['M470 304 l6 -2 l4 7 l-6 3 z', '#FF453A', '20px', '-140px', '120deg'],
+    ];
+    const frags = fragDefs.map(([d, fill, dx, dy, r]) => ({
+      d, fill,
+      style: running ? '--dx: ' + dx + '; --dy: ' + dy + '; --r: ' + r + '; opacity: 0; transform-box: fill-box; transform-origin: center; animation: frag ' + dur + ' ease-out forwards;' : 'opacity: 0;',
+    }));
+    const speedList = speeds.map((s, i) => {
+      const on = this.state.speed === i;
+      return {
+        label: s.label, on: on ? 'true' : 'false',
+        pick: () => this.setState({ speed: i }),
+        style: 'height: 30px; border: 0; border-radius: 7px; font-size: 12px; background: ' + (on ? '#F2F2F2' : 'transparent') + '; color: ' + (on ? '#0A0A0B' : '#8E8E93') + '; font-weight: ' + (on ? '600' : '400'),
+      };
+    });
+    const names = ['Stand on it', 'Drop', 'Pressure', 'Squeeze', 'Hinge', 'Hot car'];
+    const tests = names.map((name) => {
+      const on = this.state.test === name;
+      return {
+        name, on: on ? 'true' : 'false',
+        pick: () => this.setState({ test: name }),
+        style: 'height: 34px; border-radius: 8px; font-size: 12px; border: 1px solid ' + (on ? '#F2F2F2' : '#2C2C2E') + '; background: ' + (on ? '#F2F2F2' : 'transparent') + '; color: ' + (on ? '#0A0A0B' : '#C7C7CC') + '; font-weight: ' + (on ? '600' : '400'),
+      };
+    });
+    const scenarios = [
+      { rank: '1', what: 'Splits between layers at the seam', when: '52 psi · most runs' },
+      { rank: '2', what: 'Wall bulges, cracks across lines', when: '71 psi · if layers bond well' },
+      { rank: '3', what: 'Lid pushed off its threads', when: '80 psi · rare' },
+    ];
+    return {
+      tests, scenarios, play, frags, speeds: speedList,
+      speedNote: speed.factor === 1 ? 'plays in 0.3 s, as it would happen' : 'plays in ' + (0.3 * speed.factor).toFixed(0) + ' s',
+      bodyAnim: anim('bulge', '50% 100%'),
+      capAnim: anim('lift', '50% 100%'),
+      crackAnim: running ? 'stroke-dashoffset: 1; animation: crack ' + dur + ' linear forwards;' : 'stroke-dashoffset: 1;',
+      stressAnim: running ? 'opacity: 0; animation: stress ' + dur + ' ease-in-out forwards;' : 'opacity: 0;',
+      playhead: 'position: absolute; left: 0; top: 0; bottom: 0; background: #F2F2F2; ' + (running ? 'animation: sweep ' + dur + ' linear forwards;' : 'width: 0;'),
+    };
+  }
+}
+</script>
+</body>
+</html>

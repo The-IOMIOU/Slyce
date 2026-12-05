@@ -1,0 +1,234 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Tiberiu Bolohan. Licensed under AGPL-3.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slyce – Prepare</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F2F2F2;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#5A5A5E}a:hover{text-decoration-color:#F2F2F2}
+button{font:inherit;cursor:pointer}
+.dots{background-color:#0A0A0B;background-image:radial-gradient(circle,rgba(255,255,255,.17) 1px,transparent 1.3px);background-size:22px 22px}
+.panel{background:rgba(20,20,21,.94);border:1px solid rgba(255,255,255,.08);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.6);backdrop-filter:blur(14px)}
+.sec{padding:14px;border-radius:14px;background:#19191A;display:flex;flex-direction:column;gap:10px}
+.lbl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#6E6E73}
+.grip{position:absolute;top:0;left:50%;transform:translateX(-50%);height:24px;width:200px;border:0;background:transparent;color:#6E6E73;font-size:11px;display:flex;align-items:center;justify-content:center;gap:8px;user-select:none}
+.grip:hover{color:#F2F2F2}
+.ws{text-align:center;padding:7px 0;border-radius:8px;color:#A1A1A6;font-size:12px;text-decoration:none}
+@keyframes shake{0%,100%{transform:translate(0,0)}15%{transform:translate(-7px,3px)}30%{transform:translate(6px,-4px)}45%{transform:translate(-4px,2px)}60%{transform:translate(3px,-2px)}80%{transform:translate(-1px,1px)}}
+@keyframes blade{0%{transform:scaleY(0);opacity:1}70%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+@keyframes fromL{from{transform:translateX(160px);opacity:.4}to{transform:translateX(0);opacity:1}}
+@keyframes fromR{from{transform:translateX(-160px);opacity:.4}to{transform:translateX(0);opacity:1}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,69,58,.45)}50%{box-shadow:0 0 0 8px rgba(255,69,58,0)}}
+</style>
+</helmet>
+<div class="dots" style="{{rootStyle}}">
+
+<svg viewBox="0 0 900 600" preserveAspectRatio="xMidYMid meet" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true">
+<g transform="{{zoomT}}">
+<polygon points="450,170 820,330 450,510 80,330" fill="#121213" stroke="rgba(255,255,255,.22)" vector-effect="non-scaling-stroke"></polygon>
+<path d="{{gridMinor}}" stroke="rgba(255,255,255,.07)" stroke-width="1" fill="none" vector-effect="non-scaling-stroke"></path>
+<path d="{{gridMajor}}" stroke="rgba(255,255,255,.16)" stroke-width="1" fill="none" vector-effect="non-scaling-stroke"></path>
+<ellipse cx="450" cy="345" rx="230" ry="100" fill="none" stroke="#F2F2F2" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round" opacity=".7"></ellipse>
+<ellipse cx="450" cy="345" rx="200" ry="86" fill="#F2F2F2" opacity=".06" stroke="#F2F2F2" stroke-opacity=".35"></ellipse>
+<path d="M290 338 C300 300 360 282 430 284 C520 286 600 296 618 322 C630 344 596 366 520 372 C430 380 320 378 296 360 Z" fill="#EDEDED" opacity=".92"></path>
+<path d="M290 338 C300 300 360 282 430 284 C520 286 600 296 618 322 L618 300 C600 272 520 262 430 260 C360 258 300 276 290 314 Z" fill="#CFCFD2"></path>
+<path d="M296 312 C320 246 380 222 444 226 C500 230 520 250 540 270 C560 288 610 290 618 300 C600 272 520 262 430 260 C360 258 300 276 290 314 Z" fill="#1C1C1E" stroke="#3A3A3C"></path>
+<sc-if value="{{alert}}" hint-placeholder-val="{{ true }}"><path d="M560 262 C574 252 592 250 604 256 L612 270 C598 268 580 270 566 276 Z" fill="#FF453A" opacity=".85"></path></sc-if>
+</g>
+</svg>
+
+<div style="{{zoomStyle}}">
+<button onClick="{{zoomOut}}" aria-label="Zoom out" style="width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: #F2F2F2; font-size: 18px">−</button>
+<span style="min-width: 78px; text-align: center; color: #A1A1A6; font-size: 12px">{{gridLabel}}</span>
+<button onClick="{{zoomIn}}" aria-label="Zoom in" style="width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: #F2F2F2; font-size: 18px">+</button>
+</div>
+
+<sc-if value="{{alert}}" hint-placeholder-val="{{ true }}">
+<div role="alert" style="{{alertStyle}}">
+<span style="width: 10px; height: 10px; border-radius: 50%; background: #FF453A; flex: none; animation: pulse 1.6s infinite"></span>
+<div style="flex: 1"><div style="font-weight: 700; letter-spacing: .06em; color: #FF6B61">FLOATING REGIONS DETECTED</div><div style="color: #E5C7C4; margin-top: 2px">Heel counter, layers 61–64: 2 areas with nothing below them.</div></div>
+<button style="height: 32px; padding: 0 12px; border-radius: 8px; border: 0; background: #FF453A; color: #0A0A0B; font-weight: 600">Add supports</button>
+<button style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,69,58,.5); background: transparent; color: #FFB4AE">Show</button>
+</div>
+</sc-if>
+
+<div style="{{infoStyle}}"><span style="width: 8px; height: 8px; border-radius: 50%; background: #0A84FF; flex: none"></span><span style="color: #BFD9FF">Wave overhangs could print the toe cap without support.</span></div>
+
+<sc-if value="{{whole}}" hint-placeholder-val="{{ true }}">
+<section class="panel" aria-label="Slyce menu" style="{{panelWhole}}">
+<button class="grip" onMouseDown="{{holdStart}}" onMouseUp="{{holdEnd}}" onMouseLeave="{{holdEnd}}" onTouchStart="{{holdStart}}" onTouchEnd="{{holdEnd}}" onClick="{{keyCut}}" aria-label="Hold to split the menu in two">
+<span style="position: relative; width: 36px; height: 1px; border-top: 1px dashed #4A4A4E"><span style="{{fillLeft}}"></span></span>{{gripText}}<span style="position: relative; width: 36px; height: 1px; border-top: 1px dashed #4A4A4E"><span style="{{fillRight}}"></span></span>
+</button>
+<sc-if value="{{cutting}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #FFFFFF; box-shadow: 0 0 18px 3px rgba(255,255,255,.7); transform-origin: top; animation: blade .38s ease-out forwards"></span></sc-if>
+<div style="display: flex; align-items: center; gap: 10px; margin-top: 12px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="3" width="15" height="4" rx="2" fill="#F2F2F2"></rect><rect x="5" y="9" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".6"></rect><rect x="2" y="15" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".3"></rect></svg>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 600">Slyce</span>
+<span style="flex: 1"></span>
+<button onClick="{{flipSide}}" aria-label="Move the menu to the other side" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #2C2C2E; background: transparent; color: #A1A1A6; font-size: 12px">{{sideLabel}}</button>
+</div>
+<nav aria-label="Workspaces" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 10px; background: #111112">
+<a class="ws" href="Design.dc.html">Design</a>
+<a class="ws" href="#" style="background: #2A2A2C; color: #F2F2F2">Prepare</a>
+<a class="ws" href="#">Preview</a>
+<a class="ws" href="Simulate.dc.html">Simulate</a>
+<a class="ws" href="#">Device</a>
+</nav>
+<div class="sec"><div class="lbl">Printer</div><div style="display: flex; justify-content: space-between; align-items: center"><div><div style="font-weight: 600">Bambu Lab P1S</div><div style="color: #A1A1A6; font-size: 12px; margin-top: 2px">0.4 mm · Textured PEI</div></div><span style="color: #A1A1A6; font-size: 12px">Ready · LAN</span></div></div>
+<div class="sec"><div class="lbl">Filament</div>
+<sc-for list="{{slots}}" as="s" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 10px"><span style="{{s.dot}}"></span><span style="flex: 1">{{s.name}}</span><span style="color: #6E6E73; font-size: 12px">{{s.slot}}</span></div></sc-for>
+</div>
+<div class="sec"><div class="lbl">Print style</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><sc-for list="{{styles}}" as="p" hint-placeholder-count="6"><button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}">{{p.name}}</button></sc-for></div>
+<div style="color: #8E8E93; font-size: 12px">{{styleNote}}</div>
+</div>
+<div class="sec"><div style="display: flex; justify-content: space-between"><span class="lbl">Process · 0.20 mm Strength</span><a href="Settings.dc.html" style="font-size: 12px">All settings</a></div>
+<sc-for list="{{toggles}}" as="t" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><div><div style="font-weight: 500">{{t.name}}</div><div style="color: #6E6E73; font-size: 12px; margin-top: 2px">{{t.sub}}</div></div><button aria-label="{{t.name}}" aria-pressed="{{t.on}}" onClick="{{t.flip}}" style="{{t.track}}"><span style="{{t.knob}}"></span></button></div></sc-for>
+</div>
+<span style="flex: 1"></span>
+<button style="height: 44px; border-radius: 12px; border: 0; background: #F2F2F2; color: #0A0A0B; font-weight: 600">Slice plate</button>
+</section>
+</sc-if>
+
+<sc-if value="{{split}}" hint-placeholder-val="{{ false }}">
+<section class="panel" aria-label="Setup menu" style="{{panelA}}">
+<button class="grip" onClick="{{join}}" aria-label="Join the two menus">join</button>
+<div style="display: flex; align-items: center; gap: 10px; margin-top: 12px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="3" width="15" height="4" rx="2" fill="#F2F2F2"></rect><rect x="5" y="9" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".6"></rect><rect x="2" y="15" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".3"></rect></svg>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 600">Slyce</span>
+</div>
+<div class="sec"><div class="lbl">Printer</div><div style="font-weight: 600">Bambu Lab P1S</div><div style="color: #A1A1A6; font-size: 12px">0.4 mm · Textured PEI · Ready</div></div>
+<div class="sec"><div class="lbl">Filament</div>
+<sc-for list="{{slots}}" as="s" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 10px"><span style="{{s.dot}}"></span><span style="flex: 1">{{s.name}}</span><span style="color: #6E6E73; font-size: 12px">{{s.slot}}</span></div></sc-for>
+</div>
+<div class="sec"><div class="lbl">Process</div>
+<sc-for list="{{toggles}}" as="t" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><span style="font-weight: 500">{{t.name}}</span><button aria-label="{{t.name}}" aria-pressed="{{t.on}}" onClick="{{t.flip}}" style="{{t.track}}"><span style="{{t.knob}}"></span></button></div></sc-for>
+</div>
+<span style="flex: 1"></span>
+<button style="height: 44px; border-radius: 12px; border: 0; background: #F2F2F2; color: #0A0A0B; font-weight: 600">Slice plate</button>
+</section>
+<section class="panel" aria-label="Plate menu" style="{{panelB}}">
+<button class="grip" onClick="{{join}}" aria-label="Join the two menus">join</button>
+<div style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 16px; font-weight: 600; margin-top: 12px">Plate 1</div>
+<div class="sec"><div class="lbl">On the plate</div><div style="display: flex; justify-content: space-between"><span>Sole</span><span style="color: #A1A1A6">TPU 95A</span></div><div style="display: flex; justify-content: space-between"><span>Heel counter</span><span style="color: #A1A1A6">PLA Tough+</span></div></div>
+<div class="sec"><div class="lbl">Checks</div><div style="display: flex; gap: 8px"><span style="margin-top: 5px; width: 8px; height: 8px; border-radius: 50%; background: #FF453A; flex: none"></span><span>Floating regions on the heel counter.</span></div><a href="Simulate.dc.html">Test the heel counter</a></div>
+<div class="sec"><div class="lbl">Estimate</div><div style="color: #6E6E73">Slice to see time and filament.</div></div>
+</section>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showAlert":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { phase: 'whole', side: 'left', holding: false, raft: true, wave: false, supports: false, zoom: 0 };
+  }
+  componentWillUnmount() { clearTimeout(this.timer); clearTimeout(this.holdTimer); }
+  cut() {
+    this.setState({ phase: 'cutting', holding: false });
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.setState({ phase: 'split' }), 420);
+  }
+  renderVals() {
+    const { phase, side, holding } = this.state;
+    const alert = this.props.showAlert ?? true;
+    const holdStart = () => {
+      if (phase !== 'whole') return;
+      this.setState({ holding: true });
+      clearTimeout(this.holdTimer);
+      this.holdTimer = setTimeout(() => this.cut(), 650);
+    };
+    const holdEnd = () => { clearTimeout(this.holdTimer); if (this.state.holding) this.setState({ holding: false }); };
+    const keyCut = (e) => { if (e && e.detail === 0 && phase === 'whole') this.cut(); };
+    const fill = (from) => 'position: absolute; top: -1px; ' + from + ': 0; height: 1px; background: #FFFFFF; box-shadow: 0 0 6px rgba(255,255,255,.8); width: ' + (holding ? '100%' : '0') + '; transition: width ' + (holding ? '.65s linear' : '.15s ease-out') + ';';
+    const edge = (s) => (s === 'left' ? 'left: 16px;' : 'right: 16px;');
+    const other = side === 'left' ? 'right' : 'left';
+    const base = 'position: absolute; top: 16px; bottom: 16px; width: 340px; box-sizing: border-box; padding: 22px 16px 16px; display: flex; flex-direction: column; gap: 10px; overflow: auto; ';
+    const freeSide = side === 'left' ? 'left: 372px; right: 24px;' : 'left: 24px; right: 372px;';
+    const defs = [
+      ['raft', 'Raft + brim', '2 layers · 10 mm brim around the raft'],
+      ['wave', 'Wave overhangs', 'Flat overhangs, no support'],
+      ['supports', 'Supports', 'Tree · build plate only'],
+    ];
+    const toggles = defs.map(([key, name, sub]) => {
+      const on = !!this.state[key];
+      return {
+        name, sub, on: on ? 'true' : 'false',
+        flip: () => this.setState({ [key]: !this.state[key] }),
+        track: 'width: 40px; height: 24px; border-radius: 999px; border: 0; padding: 3px; flex: none; display: flex; justify-content: ' + (on ? 'flex-end' : 'flex-start') + '; background: ' + (on ? '#F2F2F2' : '#2C2C2E'),
+        knob: 'width: 18px; height: 18px; border-radius: 50%; background: ' + (on ? '#0A0A0B' : '#8E8E93'),
+      };
+    });
+    const slot = (name, slotName, color) => ({ name, slot: slotName, dot: 'width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); background: ' + color });
+    // Bed grid: 256 mm plate drawn as an isometric diamond; the step follows the zoom level.
+    const levels = [
+      { scale: 1, step: 50, major: 0, label: 'Grid 5 cm' },
+      { scale: 3, step: 10, major: 50, label: 'Grid 1 cm' },
+      { scale: 12, step: 1, major: 10, label: 'Grid 1 mm' },
+    ];
+    const level = levels[this.state.zoom];
+    const pt = (u, v) => (450 + 370 * u - 370 * v).toFixed(1) + ' ' + (170 + 160 * u + 160 * v).toFixed(1);
+    const lines = (step, skip) => {
+      let d = '';
+      if (!step) return d;
+      for (let mm = step; mm < 256; mm += step) {
+        if (skip && mm % skip === 0) continue;
+        const t = mm / 256;
+        d += 'M' + pt(t, 0) + 'L' + pt(t, 1) + 'M' + pt(0, t) + 'L' + pt(1, t);
+      }
+      return d;
+    };
+    const zoomCorner = side === 'left' ? 'right: 24px;' : 'left: 24px;';
+    const styleDefs = [
+      ['Standard', 'Flat layers, every setting available.'],
+      ['Fuzzy skin', 'Textured outer walls; set depth and spacing.'],
+      ['Vase', 'One continuous spiral wall, no seam.'],
+      ['Non-planar', 'Curved layers. Slyce first checks the nozzle can reach every path.'],
+      ['Ironed top', 'Smooth top surfaces with a second hot pass.'],
+      ['More…', 'Every style and setting, searchable.'],
+    ];
+    const pickedStyle = this.state.style ?? 'Standard';
+    const styles = styleDefs.map(([name]) => {
+      const on = pickedStyle === name;
+      return {
+        name, on: on ? 'true' : 'false',
+        pick: () => this.setState({ style: name }),
+        style: 'height: 32px; border-radius: 8px; font-size: 12px; border: 1px solid ' + (on ? '#F2F2F2' : '#2C2C2E') + '; background: ' + (on ? '#F2F2F2' : 'transparent') + '; color: ' + (on ? '#0A0A0B' : '#C7C7CC') + '; font-weight: ' + (on ? '600' : '400'),
+      };
+    });
+    const styleNote = (styleDefs.find(([name]) => name === pickedStyle) || styleDefs[0])[1];
+    return {
+      styles, styleNote,
+      gridMinor: lines(level.step, level.major), gridMajor: lines(level.major, 0), gridLabel: level.label,
+      zoomT: 'translate(450 330) scale(' + level.scale + ') translate(-450 -330)',
+      zoomIn: () => this.setState({ zoom: Math.min(2, this.state.zoom + 1) }),
+      zoomOut: () => this.setState({ zoom: Math.max(0, this.state.zoom - 1) }),
+      zoomStyle: 'position: absolute; bottom: 72px; ' + zoomCorner + ' display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: rgba(20,20,21,.94); border: 1px solid rgba(255,255,255,.08);',
+      toggles, alert, holdStart, holdEnd, keyCut,
+      join: () => this.setState({ phase: 'whole' }),
+      gripText: holding ? 'keep holding' : 'hold to split',
+      fillLeft: fill('right'), fillRight: fill('left'),
+      whole: phase !== 'split', split: phase === 'split', cutting: phase === 'cutting',
+      sideLabel: side === 'left' ? 'Dock right' : 'Dock left',
+      flipSide: () => this.setState({ side: other }),
+      rootStyle: 'position: relative; height: 900px; overflow: hidden; color: #F2F2F2; font-family: Inter, system-ui, sans-serif; font-size: 13px;' + (phase === 'cutting' ? ' animation: shake .42s ease-out;' : ''),
+      alertStyle: 'position: absolute; top: 20px; ' + freeSide + ' max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(58,16,14,.92); border: 1px solid rgba(255,69,58,.55); box-shadow: 0 12px 40px rgba(0,0,0,.5);',
+      infoStyle: 'position: absolute; bottom: 20px; ' + freeSide + ' max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(10,38,74,.85); border: 1px solid rgba(10,132,255,.45);',
+      panelWhole: base + edge(side),
+      panelA: base + edge(side) + ' animation: ' + (side === 'left' ? 'fromL' : 'fromR') + ' .45s cubic-bezier(.2,.8,.2,1);',
+      panelB: base + edge(other) + ' animation: ' + (side === 'left' ? 'fromR' : 'fromL') + ' .45s cubic-bezier(.2,.8,.2,1);',
+      slots: [slot('PLA Tough+', 'AMS 1 · 412 g left', '#161616'), slot('TPU 95A', 'AMS 2 · 860 g left', '#EDEDED'), slot('PLA Basic', 'AMS 3 · 95 g left', '#E8742C'), slot('PETG HF', 'External · 640 g left', '#8E8E93')],
+    };
+  }
+}
+</script>
+</body>
+</html>
