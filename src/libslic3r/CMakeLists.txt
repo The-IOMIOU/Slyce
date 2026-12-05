@@ -189,6 +189,8 @@ set(lisbslic3r_sources
     Fill/FillTpmsD.cpp
     Fill/FillTpmsD.hpp
     Fill/FillTpmsFK.cpp
+    Fill/FillAuxetic.cpp
+    Fill/FillAuxetic.hpp
     Fill/FillTpmsFK.hpp
     Fill/Lightning/DistanceField.cpp
     Fill/Lightning/DistanceField.hpp

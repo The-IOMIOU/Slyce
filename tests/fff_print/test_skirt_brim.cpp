@@ -38,6 +38,7 @@
 #include "test_helpers.hpp" // get access to init_print, etc
 #include "libslic3r/BoundingBox.hpp"
 #include "libslic3r/BrimEarsPoint.hpp"
+#include "libslic3r/Brim.hpp"
 #include "libslic3r/ExPolygon.hpp"
 #include "libslic3r/ExtrusionEntityCollection.hpp"
 #include "libslic3r/ObjectID.hpp"
@@ -1707,4 +1708,84 @@ TEST_CASE("Belt brim slices when every object is a flush target", "[SkirtBrim][b
     REQUIRE(print.validate().string.empty());
     const std::string out = gcode(print);
     CHECK(out.find(";TYPE:Brim") != std::string::npos);
+}
+
+// Slyce: the papercut brim's tear line is dashes of the set length with the set gaps between them.
+TEST_CASE("Papercut tear line dashes an outline evenly", "[SkirtBrim]")
+{
+    const coord_t side = scaled<coord_t>(20.);
+    const Polygon square({ Point(0, 0), Point(side, 0), Point(side, side), Point(0, side) });
+    const coord_t dash = scaled<coord_t>(1.0), gap = scaled<coord_t>(1.5);
+    const Polylines dashes = papercut_dashes({ square }, dash, gap);
+
+    // 80 mm of outline in 2.5 mm steps: 32 dashes, 40 % of the length bonded.
+    CHECK(dashes.size() == 32);
+    double bonded = 0.;
+    for (const Polyline &d : dashes) {
+        CHECK(d.length() <= double(dash) + 2.);
+        bonded += d.length();
+    }
+    CHECK_THAT(unscaled(bonded), Catch::Matchers::WithinAbs(80. * 1.0 / 2.5, 0.05));
+}
+
+// Slyce: papercut brim on a 20 mm cube with a 10 mm outer brim and no gap set.
+TEST_CASE("Papercut brim adds a pull tab at the front and a tear line in a one-line gap", "[SkirtBrim]")
+{
+    const bool papercut = GENERATE(false, true);
+    DynamicPrintConfig config = DynamicPrintConfig::full_print_config();
+    config.set_deserialize_strict({ { "skirt_loops", 0 }, { "brim_type", "outer_only" }, { "brim_width", 10 },
+                                    { "brim_object_gap", 0 }, { "layer_height", 0.2 }, { "brim_papercut", papercut } });
+    Print print;
+    Model model;
+    init_print({ cube(20) }, print, model, config, nullptr, false);
+    print.apply(model, config);
+    print.process();
+
+    const PrintObject &object = *print.objects().front();
+    BoundingBox part = get_extents(object.layers().front()->lslices);
+    const Vec3d plate_origin = print.get_plate_origin();
+    Point shift = object.instances().front().shift_without_plate_offset();
+    shift += Point(scaled(plate_origin.x()), scaled(plate_origin.y()));
+    part.translate(shift);
+
+    const double line = print.brim_flow().spacing();
+    auto dist_to_part = [&](const Point &p) {
+        const double dx = std::max({ 0., unscaled(part.min.x() - p.x()), unscaled(p.x() - part.max.x()) });
+        const double dy = std::max({ 0., unscaled(part.min.y() - p.y()), unscaled(p.y() - part.max.y()) });
+        return std::hypot(dx, dy);
+    };
+    BoundingBox brim;
+    double      innermost_len = 0.; // length of brim paths lying entirely within 0.8 line of the part, mm
+    for (const auto &kv : print.get_brimMap()) {
+        Polylines paths;
+        kv.second.collect_polylines(paths);
+        for (const Polyline &path : paths) {
+            double far = 0.;
+            for (const Point &p : path.points) {
+                brim.merge(p);
+                far = std::max(far, dist_to_part(p));
+            }
+            if (far < 0.8 * line)
+                innermost_len += unscaled(path.length());
+        }
+    }
+    REQUIRE(brim.defined);
+    const double front = unscaled(part.min.y() - brim.min.y());
+    const double back  = unscaled(brim.max.y() - part.max.y());
+    const double ring  = 4. * 20.; // the innermost ring runs round the 20 mm cube
+
+    DYNAMIC_SECTION("brim_papercut " << papercut) {
+        if (! papercut) {
+            CHECK(std::abs(front - back) < line);
+            // The innermost brim loop touches the part all the way round.
+            CHECK(innermost_len > 0.9 * ring);
+        } else {
+            // The pull tab sticks out about 8 mm past the brim at the front only.
+            CHECK(front - back > 6.);
+            CHECK(front - back < 9.);
+            // Next to the part there is only the tear line: dashes covering 40 % of the ring.
+            CHECK(innermost_len > 0.3 * ring);
+            CHECK(innermost_len < 0.5 * ring);
+        }
+    }
 }

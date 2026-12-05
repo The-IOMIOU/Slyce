@@ -5,6 +5,7 @@
 #include "ObjectID.hpp"
 #include "Point.hpp"
 #include "Polygon.hpp"
+#include "Polyline.hpp"
 
 #include<map>
 #include <utility>
@@ -26,6 +27,8 @@ void make_brim(const Print& print, PrintTryCancel try_cancel,
     std::map<ObjectInstanceID, ExPolygons>* objectBrimAreasByInstanceOut = nullptr);
 
 ExtrusionEntityCollection makeBrimInfill(const ExPolygons& singleBrimArea, const Print& print, const Polygons& islands_area);
+// Slyce: the papercut brim's tear line, dashes of `dash` separated by `gap` along each closed outline.
+Polylines papercut_dashes(const Polygons &outlines, coord_t dash, coord_t gap);
 ExtrusionEntityCollection makeBrimInfillFromPlateCoordinates(const ExPolygons& singleBrimArea, const Print& print, const Polygons& islands_area);
 
 // BBS: automatically make brim

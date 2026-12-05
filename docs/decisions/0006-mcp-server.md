@@ -33,3 +33,43 @@
 
 No official C++ SDK, and the brief requires the official SDK. Keeping it out of process also means
 a misbehaving client cannot crash the app.
+
+## Update (2026-12-05): adopt upstream OrcaSlicer's MCP server
+
+**What changed:** upstream OrcaSlicer is building its own MCP server, on the branch `feature/mcp`
+(last commit 2026-11-16, not yet in upstream's `main`). It is far more complete than what this record
+planned:
+- **In process**, in `src/slic3r/GUI/Mcp/`, with its core in a separate library `libslic3r_automation`
+  that is tested without the GUI.
+- **Transport:** loopback Streamable HTTP on `127.0.0.1:13619/mcp`, with a bearer token kept in the
+  user's data folder. There is a stdio bridge (`orca-slicer --mcp-stdio`) for clients that need one.
+  Host and Origin are checked, and Windows is supported.
+- **Tools:**
+  - project and plates, presets and settings, slicing and layers;
+  - the scene, camera views and screenshots;
+  - the CAD Design tab (`McpToolsCad.cpp`, about 4,800 lines) and the UI;
+  - jobs, a journal, recording and replay.
+- **Licence:** AGPL-3.0, the same as Slyce.
+
+It does not use an official MCP SDK; it implements the protocol itself, against the 2025-06-18,
+2025-11-25 and 2026-07-28 spec versions.
+
+**Decision:** take upstream's server instead of writing `slyce-mcp`.
+1. **Bring it in.** Upstream's branch sits on about 270 newer upstream commits, so taking it means
+   syncing Slyce's `main` with upstream first, then merging `feature/mcp` on its own branch, or taking it
+   once upstream merges it. Either way it is a large merge against Slyce's parity work. It gets its own
+   branch, a full build and the full test suites before it goes into `main`.
+2. **Then add Slyce's tools on top:**
+   - send to a Bambu printer over LAN ([0005](0005-bambu-connectivity.md)): status, upload, start, pause,
+     stop;
+   - the non-planar slope check and collision sweep ([0007](0007-nonplanar-printing.md));
+   - simulation runs and reports ([0004](0004-fea-solver.md));
+   - strengthening ([0010](0010-strengthening-and-ai.md));
+   - papercut brim, raft + brim and the shoe infills, as settings.
+3. **"With accord" stays the rule.** Every physical action needs the person's approval **in the Slyce
+   window**: starting or stopping a print, heating, moving axes, deleting files on the printer. The call
+   waits until they answer, and a refusal comes back to the AI as an error. The gate is in the app, so no
+   client can bypass it. Reading state, slicing and modelling need no approval.
+
+The official-SDK requirement of the original decision is set aside for this: a mature AGPL implementation
+already exists, and building our own would duplicate it.

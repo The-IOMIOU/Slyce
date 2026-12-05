@@ -455,8 +455,87 @@ static ExPolygons make_brim_ears(const PrintObject* object)
 }
 
 //BBS: create all brims
+// Slyce: papercut brim (decision record 0019). The brim keeps a one-line channel from the part; a dashed
+// tear line laid in that channel is the only thing holding the brim to the part, and a pull tab at the
+// front of the brim starts the peel. These sizes are the first guess, to be tuned by test prints.
+static constexpr double PAPERCUT_DASH_MM    = 1.0;  // length of each bonded dash of the tear line
+static constexpr double PAPERCUT_GAP_MM     = 1.5;  // free length between dashes
+static constexpr double PAPERCUT_TAB_W_MM   = 10.0; // pull tab width
+static constexpr double PAPERCUT_TAB_LEN_MM = 8.0;  // how far the tab sticks out past the brim
+
+// A rounded tab sticking out of the brim at its frontmost point (lowest Y), overlapping the brim so the
+// two print as one sheet.
+static ExPolygons papercut_pull_tab(const ExPolygons &brim_outline, const Flow &flow)
+{
+    const Point *front = nullptr;
+    for (const ExPolygon &ex : brim_outline)
+        for (const Point &pt : ex.contour.points)
+            if (front == nullptr || pt.y() < front->y())
+                front = &pt;
+    if (front == nullptr)
+        return {};
+    const coord_t half_w  = scaled<coord_t>(PAPERCUT_TAB_W_MM * 0.5);
+    const coord_t tab_len = scaled<coord_t>(PAPERCUT_TAB_LEN_MM);
+    const coord_t overlap = 3 * flow.scaled_spacing();
+    Polygon tab({ Point(front->x() - half_w, front->y() - tab_len),
+                  Point(front->x() + half_w, front->y() - tab_len),
+                  Point(front->x() + half_w, front->y() + overlap),
+                  Point(front->x() - half_w, front->y() + overlap) });
+    const float round = float(scale_(1.5));
+    return offset_ex(offset_ex(tab, -round, jtRound, SCALED_RESOLUTION), round, jtRound, SCALED_RESOLUTION);
+}
+
+// The tear line: dashes along a closed outline, starting at its first point.
+Polylines papercut_dashes(const Polygons &outlines, coord_t dash, coord_t gap)
+{
+    Polylines out;
+    if (dash <= 0 || gap < 0)
+        return out;
+    for (const Polygon &poly : outlines) {
+        if (poly.points.size() < 3)
+            continue;
+        const Polyline   ring    = poly.split_at_first_point();
+        auto             to_pt   = [](const Vec2d &v) { return Point(coord_t(std::llround(v.x())), coord_t(std::llround(v.y()))); };
+        bool             drawing = true;
+        double           left    = double(dash);
+        Polyline         cur;
+        cur.points.push_back(ring.points.front());
+        for (size_t i = 1; i < ring.points.size(); ++i) {
+            Vec2d a = ring.points[i - 1].cast<double>();
+            const Vec2d b = ring.points[i].cast<double>();
+            double seg = (b - a).norm();
+            while (seg > 0.) {
+                if (seg < left) {
+                    left -= seg;
+                    if (drawing)
+                        cur.points.push_back(to_pt(b));
+                    seg = 0.;
+                } else {
+                    a += (b - a) * (left / seg);
+                    seg -= left;
+                    if (drawing) {
+                        cur.points.push_back(to_pt(a));
+                        if (cur.length() > 0.)
+                            out.push_back(std::move(cur));
+                        cur.points.clear();
+                        left = double(gap);
+                    } else {
+                        cur.points.push_back(to_pt(a));
+                        left = double(dash);
+                    }
+                    drawing = ! drawing;
+                }
+            }
+        }
+        if (drawing && cur.points.size() >= 2 && cur.length() > 0.)
+            out.push_back(std::move(cur));
+    }
+    return out;
+}
+
 static ExPolygons outer_inner_brim_area(const Print& print,
     const float no_brim_offset, std::map<ObjectInstanceID, ExPolygons>& brimAreaMap,
+    std::map<ObjectInstanceID, Polylines>& papercutTearLines,
     std::vector<std::pair<ObjectID, unsigned int>>& objPrintVec,
     std::vector<unsigned int>& printExtruders)
 {
@@ -516,6 +595,11 @@ static ExPolygons outer_inner_brim_area(const Print& print,
             if (use_efc_outline)
                 brim_slices_storage = get_print_object_bottom_layer_expolygons(*object);
             brim_slices = use_efc_outline ? &brim_slices_storage : &object->layers().front()->lslices;
+            // Slyce: a papercut brim needs a one-line channel for its tear line.
+            const bool         papercut = object->config().brim_papercut.value && has_outer_brim && ! use_brim_ears && ! use_auto_brim_ears;
+            if (papercut)
+                brim_offset = std::max(brim_offset, float(flow.scaled_spacing()));
+            Polylines          tear_lines_object;
 
             ExPolygons         brim_area_object;
             ExPolygons         no_brim_area_object;
@@ -590,6 +674,12 @@ static ExPolygons outer_inner_brim_area(const Print& print,
                                     outerExpoly = make_brim_ears_auto(innerExpoly, size_ear, ear_detection_length, brim_ears_max_angle, true);
                                 }else {
                                     outerExpoly = offset_ex(innerExpoly, brim_width_mod, jtRound, SCALED_RESOLUTION);
+                                    if (papercut && brim_width_mod > 0) {
+                                        outerExpoly = union_ex(outerExpoly, papercut_pull_tab(outerExpoly, flow));
+                                        // The tear line runs down the middle of the channel, touching part and brim.
+                                        append(tear_lines_object, papercut_dashes(offset(ex_poly.contour, brim_offset - 0.5f * float(flow.scaled_spacing()), jtRound, SCALED_RESOLUTION),
+                                                                                  scaled<coord_t>(PAPERCUT_DASH_MM), scaled<coord_t>(PAPERCUT_GAP_MM)));
+                                    }
                                 }
                                 append(brim_area_object, diff_ex(outerExpoly, innerExpoly));
                             }
@@ -623,6 +713,12 @@ static ExPolygons outer_inner_brim_area(const Print& print,
                     const PrintInstance& instance = object->instances()[instance_idx];
                     if (!brim_area_object.empty())
                         append_and_translate(brim_area_object, instance, instance_idx, brimAreaMap);
+                    if (! tear_lines_object.empty()) {
+                        Polylines shifted = tear_lines_object;
+                        for (Polyline &pl : shifted)
+                            pl.translate(instance.shift_without_plate_offset());
+                        append(papercutTearLines[{ object->id(), instance_idx }], std::move(shifted));
+                    }
                     append_and_translate(no_brim_area, no_brim_area_object, instance);
                     append_and_translate(holes, holes_object, instance);
                     append_and_translate(objectIslands, objectIsland, instance);
@@ -945,9 +1041,10 @@ void make_brim(const Print& print, PrintTryCancel try_cancel, Polygons& islands_
         return;
 
     std::map<ObjectInstanceID, ExPolygons> brimAreaMap;
+    std::map<ObjectInstanceID, Polylines>  papercutTearLines;
     Flow                 flow = print.brim_flow();
     ExPolygons           islands_area_ex = outer_inner_brim_area(print,
-        float(flow.scaled_spacing()), brimAreaMap, objPrintVec, printExtruders);
+        float(flow.scaled_spacing()), brimAreaMap, papercutTearLines, objPrintVec, printExtruders);
 
     if (!print.config().combine_brims) {
         ExPolygons claimed_area;
@@ -1008,6 +1105,16 @@ void make_brim(const Print& print, PrintTryCancel try_cancel, Polygons& islands_
     for (auto iter = brimAreaMap.begin(); iter != brimAreaMap.end(); ++iter) {
         if (!iter->second.empty()) {
             ExtrusionEntityCollection brim = makeBrimInfill(iter->second, print, islands_area);
+            // Slyce: the papercut tear line goes in front of the brim loops, as plain brim paths.
+            if (auto tl = papercutTearLines.find(iter->first); tl != papercutTearLines.end() && ! tl->second.empty()) {
+                Polylines dashes = tl->second;
+                for (Polyline &pl : dashes)
+                    pl.translate(plate_shift);
+                ExtrusionEntityCollection tear;
+                extrusion_entities_append_paths(tear.entities, std::move(dashes), erBrim, float(flow.mm3_per_mm()), float(flow.width()), float(print.skirt_first_layer_height()));
+                brim.entities.insert(brim.entities.begin(), tear.entities.begin(), tear.entities.end());
+                tear.entities.clear();
+            }
             brimMap[iter->first.object_id].append(brim.entities);
             brimMapByInstance.emplace(iter->first, std::move(brim));
         };
