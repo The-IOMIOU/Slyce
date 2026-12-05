@@ -16,73 +16,148 @@ body{margin:0;background:#0A0A0B}
 a{color:#F2F2F2;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#5A5A5E}
 button{font:inherit;cursor:pointer}
 .dots{background-color:#0A0A0B;background-image:radial-gradient(circle,rgba(255,255,255,.17) 1px,transparent 1.3px);background-size:22px 22px}
-.panel{background:rgba(20,20,21,.95);border:1px solid rgba(255,255,255,.08);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
-.lbl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#6E6E73}
-.tool{height:56px;border-radius:10px;border:1px solid transparent;background:transparent;color:#C7C7CC;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px}
-.tool:hover{background:#222224;color:#FFFFFF}
-.tree{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:7px;color:#C7C7CC}
+.panel{background:rgba(20,20,21,.94);border:1px solid rgba(255,255,255,.08);border-radius:16px;box-shadow:0 18px 48px rgba(0,0,0,.55)}
+.lbl{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8E8E93}
+.ico{width:34px;height:34px;border-radius:8px;border:0;background:transparent;color:#D1D1D6;display:flex;align-items:center;justify-content:center}
+.ico:hover{background:#2A2A2C;color:#FFFFFF}
+.grp{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 6px}
+.grpname{height:18px;border:0;background:transparent;color:#8E8E93;font-size:10px;letter-spacing:.08em;padding:0 4px;border-radius:5px}
+.grpname:hover{color:#FFFFFF;background:#222224}
+.tree{display:flex;align-items:center;gap:7px;height:24px;padding:0 6px;border-radius:6px;color:#C7C7CC;font-size:12px}
+.row{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;font-size:12px}
+.field{height:28px;border-radius:7px;background:#111112;border:1px solid #2C2C2E;display:flex;align-items:center;padding:0 9px;color:#F2F2F2}
+.mi{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:8px;height:24px;padding:0 10px;border-radius:6px;color:#D1D1D6;font-size:12px}
+.mi:hover{background:#2A2A2C;color:#FFFFFF}
+.sep{height:1px;background:#2C2C2E;margin:4px 6px}
 </style>
 </helmet>
 <div class="dots" style="position: relative; height: 900px; overflow: hidden; color: #F2F2F2; font-family: Inter, system-ui, sans-serif; font-size: 13px">
 
-<svg viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet" style="position: absolute; left: 330px; right: 0; top: 40px; bottom: 150px; width: calc(100% - 330px); height: calc(100% - 190px)" aria-hidden="true">
-<g stroke="rgba(255,255,255,.08)"><path d="M200 120H860M200 170H860M200 220H860M200 270H860M200 320H860M200 370H860M200 420H860M200 470H860M200 520H860M250 80V560M300 80V560M350 80V560M400 80V560M450 80V560M500 80V560M550 80V560M600 80V560M650 80V560M700 80V560M750 80V560M800 80V560"></path></g>
-<path d="M200 320H860M530 80V560" stroke="rgba(255,255,255,.22)"></path>
-<path d="M300 400 C300 300 360 230 470 220 C590 210 700 240 760 300 C790 330 780 380 740 400 C680 430 560 440 460 438 C380 436 300 440 300 400 Z" fill="rgba(242,242,242,.05)" stroke="#F2F2F2" stroke-width="2"></path>
-<circle cx="300" cy="400" r="4" fill="#0A0A0B" stroke="#F2F2F2" stroke-width="2"></circle><circle cx="470" cy="220" r="4" fill="#0A0A0B" stroke="#F2F2F2" stroke-width="2"></circle><circle cx="760" cy="300" r="4" fill="#0A0A0B" stroke="#F2F2F2" stroke-width="2"></circle><circle cx="740" cy="400" r="4" fill="#0A0A0B" stroke="#F2F2F2" stroke-width="2"></circle>
-<g stroke="#8E8E93" stroke-width="1" fill="none"><path d="M300 470V486M760 470V486M300 478H760"></path><path d="M840 220V440M832 220H848M832 440H848"></path></g>
-<g font-family="Inter, sans-serif" font-size="13" fill="#F2F2F2" text-anchor="middle">
-<rect x="490" y="466" width="80" height="24" rx="6" fill="#19191A" stroke="#3A3A3C"></rect><text x="530" y="483">270 mm</text>
-<rect x="852" y="318" width="76" height="24" rx="6" fill="#19191A" stroke="#3A3A3C"></rect><text x="890" y="335">98 mm</text>
-</g>
-<g fill="#64A8FF" font-family="Inter, sans-serif" font-size="11"><rect x="456" y="196" width="14" height="14" rx="3" fill="none" stroke="#64A8FF"></rect><text x="459" y="207">T</text><rect x="774" y="290" width="14" height="14" rx="3" fill="none" stroke="#64A8FF"></rect><text x="777" y="301">=</text></g>
+<sc-if value="{{sketching}}" hint-placeholder-val="{{ false }}">
+<svg viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet" style="position: absolute; left: 290px; top: 110px; width: 820px; height: 600px" aria-hidden="true">
+<g stroke="rgba(255,255,255,.08)"><path d="M120 120H880M120 170H880M120 220H880M120 270H880M120 320H880M120 370H880M120 420H880M120 470H880M120 520H880M170 80V560M220 80V560M270 80V560M320 80V560M370 80V560M420 80V560M470 80V560M520 80V560M570 80V560M620 80V560M670 80V560M720 80V560M770 80V560M820 80V560"></path></g>
+<path d="M120 320H880M500 80V560" stroke="rgba(255,255,255,.22)"></path>
+<path d="M260 400 C260 300 320 230 430 220 C550 210 660 240 720 300 C750 330 740 380 700 400 C640 430 520 440 420 438 C340 436 260 440 260 400 Z" fill="rgba(242,242,242,.06)" stroke="#F2F2F2" stroke-width="2"></path>
+<circle cx="260" cy="400" r="4" fill="#0A0A0B" stroke="#F2F2F2" stroke-width="2"></circle><circle cx="430" cy="220" r="4" fill="#0A0A0B" stroke="#F2F2F2" stroke-width="2"></circle><circle cx="720" cy="300" r="4" fill="#0A0A0B" stroke="#F2F2F2" stroke-width="2"></circle><circle cx="700" cy="400" r="4" fill="#0A0A0B" stroke="#F2F2F2" stroke-width="2"></circle>
+<g stroke="#8E8E93" fill="none"><path d="M260 470V486M720 470V486M260 478H720"></path><path d="M800 220V440M792 220H808M792 440H808"></path></g>
+<g font-family="Inter, sans-serif" font-size="13" fill="#F2F2F2" text-anchor="middle"><rect x="450" y="466" width="80" height="24" rx="6" fill="#19191A" stroke="#3A3A3C"></rect><text x="490" y="483">270 mm</text><rect x="812" y="318" width="76" height="24" rx="6" fill="#19191A" stroke="#3A3A3C"></rect><text x="850" y="335">98 mm</text></g>
 </svg>
+</sc-if>
+<sc-if value="{{modelling}}" hint-placeholder-val="{{ true }}">
+<svg viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet" style="position: absolute; left: 290px; top: 110px; width: 820px; height: 600px" aria-hidden="true">
+<g stroke="rgba(255,255,255,.07)"><path d="M100 420L500 220L900 420L500 620ZM200 470L600 270M300 520L700 320M400 570L800 370M200 370L600 570M300 320L700 520M400 270L800 470"></path></g>
+<path d="M300 400 C300 330 360 290 450 280 C560 270 650 290 700 330 C730 355 720 390 680 405 C620 428 520 432 440 430 C370 428 300 430 300 400 Z" fill="#2C2C2E" stroke="#8E8E93" stroke-width="1.5" transform="translate(0 40)"></path>
+<path d="M300 400 C300 330 360 290 450 280 C560 270 650 290 700 330 C730 355 720 390 680 405 C620 428 520 432 440 430 C370 428 300 430 300 400 Z" fill="rgba(100,168,255,.28)" stroke="#BFD9FF" stroke-width="2"></path>
+<path d="M300 400V440M720 360V398" stroke="#8E8E93" stroke-width="1.5"></path>
+<g stroke="#F2F2F2" stroke-width="2" fill="none"><path d="M505 355V285"></path><path d="M495 297L505 280L515 297Z" fill="#F2F2F2"></path></g>
+<ellipse cx="505" cy="355" rx="26" ry="9" fill="none" stroke="#8E8E93" stroke-dasharray="3 4"></ellipse>
+<g font-family="Inter, sans-serif" font-size="13" text-anchor="middle"><rect x="528" y="262" width="96" height="26" rx="7" fill="#0A0A0B" stroke="#F2F2F2"></rect><text x="576" y="280" fill="#F2F2F2">24 mm</text></g>
+</svg>
+</sc-if>
 
-<div class="panel" style="position: absolute; top: 16px; left: 16px; bottom: 16px; width: 300px; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; align-items: center; gap: 10px">
-<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="3" width="15" height="4" rx="2" fill="#F2F2F2"></rect><rect x="5" y="9" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".6"></rect><rect x="2" y="15" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".3"></rect></svg>
-<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 600">Slyce</span><span style="flex: 1"></span><a href="Main.dc.html" style="font-size: 12px">Prepare</a>
+<div class="panel" style="position: absolute; top: 14px; left: 14px; width: 150px; height: 84px; box-sizing: border-box; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 8px">
+<svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="3" width="15" height="4" rx="2" fill="#F2F2F2"></rect><rect x="5" y="9" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".6"></rect><rect x="2" y="15" width="15" height="4" rx="2" fill="#F2F2F2" opacity=".3"></rect></svg>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 16px; font-weight: 600">Slyce</span>
 </div>
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 10px; background: #111112">
-<sc-for list="{{groups}}" as="g" hint-placeholder-count="4"><button onClick="{{g.pick}}" aria-pressed="{{g.on}}" style="{{g.style}}">{{g.name}}</button></sc-for>
+<button onClick="{{toggleSwitcher}}" aria-expanded="{{switcherAria}}" style="height: 32px; border-radius: 9px; border: 1px solid #3A3A3C; background: #19191A; color: #F2F2F2; font-weight: 600; font-size: 12px; letter-spacing: .06em">DESIGN ▾</button>
 </div>
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
-<sc-for list="{{tools}}" as="t" hint-placeholder-count="8"><button class="tool" aria-label="{{t.name}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg>{{t.name}}</button></sc-for>
+<sc-if value="{{switcherOpen}}" hint-placeholder-val="{{ false }}">
+<div class="panel" style="position: absolute; top: 104px; left: 14px; width: 190px; padding: 6px; z-index: 5">
+<div class="mi" style="background: #2A2A2C; color: #FFFFFF"><span></span><span>Design</span><span></span></div>
+<a class="mi" href="Main.dc.html" style="text-decoration: none"><span></span><span>Prepare</span><span></span></a>
+<a class="mi" href="Main.dc.html" style="text-decoration: none"><span></span><span>Preview</span><span></span></a>
+<a class="mi" href="Simulate.dc.html" style="text-decoration: none"><span></span><span>Simulate</span><span></span></a>
+<a class="mi" href="Main.dc.html" style="text-decoration: none"><span></span><span>Device</span><span></span></a>
 </div>
-<div style="padding: 12px; border-radius: 14px; background: #19191A; display: flex; flex-direction: column; gap: 2px">
-<div class="lbl" style="margin-bottom: 6px">Model</div>
-<div class="tree"><span style="color: #6E6E73">▾</span>Running shoe v3</div>
-<div class="tree" style="padding-left: 22px"><span style="color: #6E6E73">▸</span>Parameters</div>
-<div class="tree" style="padding-left: 22px"><span style="color: #6E6E73">▾</span>Sketches</div>
-<div class="tree" style="padding-left: 40px; background: #2A2A2C; color: #FFFFFF">Sole outline</div>
-<div class="tree" style="padding-left: 40px">Heel profile</div>
+</sc-if>
+
+<div class="panel" style="position: absolute; top: 14px; left: 174px; right: 14px; height: 84px; box-sizing: border-box; padding: 6px 10px 6px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; gap: 2px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="8"><button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}">{{t.name}}</button></sc-for>
+</div>
+<div style="display: flex; align-items: flex-start; flex: 1">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="8">
+<div class="grp" style="{{g.border}}">
+<div style="display: flex; gap: 1px">
+<sc-for list="{{g.icons}}" as="i" hint-placeholder-count="4"><button class="ico" aria-label="{{i.name}}" title="{{i.title}}" style="{{i.style}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.icon}}"></path></svg></button></sc-for>
+</div>
+<button class="grpname" onClick="{{g.open}}" aria-expanded="{{g.expanded}}">{{g.label}}</button>
+</div>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ true }}">
+<div class="panel" style="{{menuStyle}}">
+<sc-for list="{{menuItems}}" as="m" hint-placeholder-count="12">
+<sc-if value="{{m.sep}}" hint-placeholder-val="{{ false }}"><div class="sep"></div></sc-if>
+<sc-if value="{{m.item}}" hint-placeholder-val="{{ true }}"><div class="mi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.icon}}"></path></svg><span>{{m.name}}</span><span style="color: #8E8E93; font-size: 11px">{{m.key}}</span></div></sc-if>
+</sc-for>
+</div>
+</sc-if>
+
+<div class="panel" style="position: absolute; top: 108px; left: 14px; width: 260px; height: 520px; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 2px 6px 6px"><span class="lbl">Browser</span><span style="color: #6E6E73">–</span></div>
+<div class="tree" style="color: #FFFFFF; font-weight: 600"><span style="color: #6E6E73">▾</span>Running shoe v3</div>
+<div class="tree" style="padding-left: 22px"><span style="color: #6E6E73">▾</span>Document Settings</div>
+<div class="tree" style="padding-left: 40px; color: #8E8E93">Units: mm, g</div>
+<div class="tree" style="padding-left: 22px"><span style="color: #6E6E73">▸</span>Named Views</div>
+<div class="tree" style="padding-left: 22px"><span style="color: #6E6E73">▸</span>Origin</div>
 <div class="tree" style="padding-left: 22px"><span style="color: #6E6E73">▾</span>Bodies</div>
 <div class="tree" style="padding-left: 40px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #EDEDED"></span>Sole · TPU 95A</div>
 <div class="tree" style="padding-left: 40px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #161616; box-shadow: inset 0 0 0 1px #4A4A4E"></span>Heel counter · PLA Tough+</div>
-</div>
-<div style="padding: 12px; border-radius: 14px; background: #19191A; display: flex; flex-direction: column; gap: 8px">
-<div class="lbl">Parameters</div>
-<div style="display: flex; justify-content: space-between"><span style="font-family: ui-monospace, monospace; font-size: 12px; color: #C7C7CC">sole_length</span><span>270 mm</span></div>
-<div style="display: flex; justify-content: space-between"><span style="font-family: ui-monospace, monospace; font-size: 12px; color: #C7C7CC">sole_width</span><span>98 mm</span></div>
-<div style="display: flex; justify-content: space-between"><span style="font-family: ui-monospace, monospace; font-size: 12px; color: #C7C7CC">midsole_height</span><span>24 mm</span></div>
-</div>
+<div class="tree" style="padding-left: 22px"><span style="color: #6E6E73">▾</span>Sketches</div>
+<div class="tree" style="{{sketchRowStyle}}">Sole outline</div>
+<div class="tree" style="padding-left: 40px">Heel profile</div>
+<div class="tree" style="padding-left: 22px"><span style="color: #6E6E73">▸</span>Parameters</div>
 <span style="flex: 1"></span>
-<div style="display: flex; gap: 8px"><a href="Main.dc.html" style="flex: 1; height: 42px; border-radius: 12px; background: #F2F2F2; color: #0A0A0B; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Send to plate</a><a href="Simulate.dc.html" style="height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid #3A3A3C; text-decoration: none; display: flex; align-items: center">Test it</a></div>
+<div style="display: flex; gap: 8px"><a href="Main.dc.html" style="flex: 1; height: 36px; border-radius: 10px; background: #F2F2F2; color: #0A0A0B; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 12px">Send to plate</a><a href="Simulate.dc.html" style="height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #3A3A3C; text-decoration: none; display: flex; align-items: center; font-size: 12px">Test it</a></div>
+</div>
+<div class="panel" style="position: absolute; top: 638px; left: 14px; width: 260px; height: 40px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; justify-content: space-between"><span class="lbl">Comments</span><span style="color: #8E8E93">+</span></div>
+
+<div style="position: absolute; top: 108px; right: 22px; width: 92px; height: 92px" role="img" aria-label="View cube, looking from the top">
+<svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true"><path d="M46 14L76 30V62L46 78L16 62V30Z" fill="rgba(20,20,21,.9)" stroke="rgba(255,255,255,.18)"></path><path d="M46 14L76 30L46 46L16 30Z" fill="#2A2A2C" stroke="rgba(255,255,255,.3)"></path><path d="M46 46V78M46 46L76 30M46 46L16 30" stroke="rgba(255,255,255,.18)" fill="none"></path><text x="46" y="34" text-anchor="middle" fill="#F2F2F2" font-size="10" font-family="Inter, sans-serif" font-weight="600">{{cubeFace}}</text><path d="M12 84H30M12 84V66M12 84L24 74" stroke-width="1.5" fill="none" stroke="#8E8E93"></path></svg>
 </div>
 
-<div style="position: absolute; top: 20px; left: 346px; display: flex; gap: 8px; align-items: center">
-<span style="padding: 7px 12px; border-radius: 9px; background: #F2F2F2; color: #0A0A0B; font-weight: 600">Editing sketch · Sole outline</span>
-<span style="padding: 7px 12px; border-radius: 9px; background: rgba(10,38,74,.85); border: 1px solid rgba(10,132,255,.45); color: #BFD9FF">Fully constrained</span>
-<button style="height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid #3A3A3C; background: rgba(20,20,21,.9); color: #F2F2F2">Finish sketch</button>
+<sc-if value="{{modelling}}" hint-placeholder-val="{{ true }}">
+<div class="panel" style="position: absolute; top: 212px; right: 14px; width: 300px; box-sizing: border-box; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl" style="color: #F2F2F2">Extrude</span><span style="color: #6E6E73">–</span></div>
+<div class="field" style="justify-content: space-between; color: #C7C7CC">Default <span style="color: #8E8E93">▾</span></div>
+<div class="row"><span style="color: #C7C7CC">Type</span><div style="display: flex; gap: 4px"><span class="field" style="background: #2A2A2C">Solid</span><span class="field" style="color: #8E8E93">Thin</span></div></div>
+<div class="row"><span style="color: #C7C7CC">Profiles</span><span class="field" style="border-color: #64A8FF; color: #BFD9FF">1 selected  ×</span></div>
+<div class="row"><span style="color: #C7C7CC">Start</span><span class="field">Profile plane ▾</span></div>
+<div class="row"><span style="color: #C7C7CC">Direction</span><span class="field">One side ▾</span></div>
+<div class="row"><span style="color: #C7C7CC">Extent type</span><span class="field">Distance ▾</span></div>
+<div class="row"><span style="color: #C7C7CC">Distance</span><span class="field">24 mm</span></div>
+<div class="row"><span style="color: #C7C7CC">Taper angle</span><span class="field">0.0 deg</span></div>
+<div class="row"><span style="color: #C7C7CC">Operation</span><span class="field">New body ▾</span></div>
+<div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 2px"><button style="height: 32px; padding: 0 16px; border-radius: 9px; border: 0; background: #F2F2F2; color: #0A0A0B; font-weight: 600">OK</button><button style="height: 32px; padding: 0 14px; border-radius: 9px; border: 1px solid #3A3A3C; background: transparent; color: #F2F2F2">Cancel</button></div>
 </div>
-
-<svg width="74" height="74" viewBox="0 0 74 74" style="position: absolute; top: 20px; right: 24px" role="img" aria-label="View orientation: top"><circle cx="37" cy="37" r="35" fill="rgba(20,20,21,.9)" stroke="rgba(255,255,255,.1)"></circle><path d="M37 37 L62 37" stroke="#F2F2F2" stroke-width="2"></path><path d="M37 37 L37 12" stroke="#8E8E93" stroke-width="2"></path><path d="M37 37 L22 50" stroke="#4A4A4E" stroke-width="2"></path><text x="64" y="41" fill="#F2F2F2" font-size="10" font-family="Inter, sans-serif">X</text><text x="33" y="10" fill="#8E8E93" font-size="10" font-family="Inter, sans-serif">Y</text><text x="12" y="58" fill="#6E6E73" font-size="10" font-family="Inter, sans-serif">Z</text></svg>
-
-<div class="panel" style="position: absolute; left: 346px; right: 24px; bottom: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px">
-<div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl">Timeline</span><span style="color: #8E8E93; font-size: 12px">Drag the marker to step back through the history; later features follow your changes.</span></div>
-<div style="display: flex; align-items: center; gap: 6px; overflow-x: auto">
-<sc-for list="{{steps}}" as="s" hint-placeholder-count="9"><button onClick="{{s.pick}}" aria-label="{{s.name}}" title="{{s.name}}" style="{{s.style}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{s.icon}}"></path></svg><span style="font-size: 11px">{{s.name}}</span></button></sc-for>
+</sc-if>
+<sc-if value="{{sketching}}" hint-placeholder-val="{{ false }}">
+<div class="panel" style="position: absolute; top: 212px; right: 14px; width: 260px; box-sizing: border-box; padding: 12px 14px; display: flex; flex-direction: column; gap: 7px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl" style="color: #F2F2F2">Sketch palette</span><span style="color: #6E6E73">–</span></div>
+<sc-for list="{{palette}}" as="p" hint-placeholder-count="10"><div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #C7C7CC"><span>{{p.name}}</span><span style="{{p.box}}"></span></div></sc-for>
+<span style="padding: 6px 10px; border-radius: 8px; background: rgba(10,38,74,.85); border: 1px solid rgba(10,132,255,.45); color: #BFD9FF; font-size: 12px">Fully constrained</span>
+<button onClick="{{finishSketch}}" style="height: 32px; border-radius: 9px; border: 1px solid #3A3A3C; background: #19191A; color: #F2F2F2">Finish sketch</button>
 </div>
+</sc-if>
+
+<div class="panel" style="position: absolute; left: 50%; transform: translateX(-50%); bottom: 84px; height: 40px; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; gap: 2px; border-radius: 12px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="8"><button class="ico" style="width: 32px; height: 30px" aria-label="{{n.name}}" title="{{n.name}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg></button></sc-for>
+</div>
+<div style="position: absolute; right: 22px; bottom: 92px; color: #8E8E93; font-size: 12px">{{readout}}</div>
+
+<div class="panel" style="position: absolute; left: 14px; right: 14px; bottom: 14px; height: 60px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 10px">
+<div style="display: flex; gap: 2px">
+<sc-for list="{{play}}" as="p" hint-placeholder-count="5"><button class="ico" style="width: 28px; height: 28px" aria-label="{{p.name}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.icon}}"></path></svg></button></sc-for>
+</div>
+<div style="width: 1px; height: 30px; background: #2C2C2E"></div>
+<div style="display: flex; align-items: center; gap: 4px; flex: 1; overflow: hidden">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="9"><button onClick="{{s.pick}}" aria-label="{{s.name}}" title="{{s.name}}" style="{{s.style}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{s.icon}}"></path></svg></button></sc-for>
+</div>
+<span style="color: #6E6E73; font-size: 12px">Timeline · drag the marker to roll back</span>
 </div>
 </div>
 </x-dc>
@@ -90,37 +165,111 @@ button{font:inherit;cursor:pointer}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { group: 'Sketch', marker: 6 };
+    this.state = { tab: 'SOLID', menu: 'CREATE', marker: 7, switcher: false };
   }
   renderVals() {
     const I = {
-      line: 'M4 20L20 4', rect: 'M4 6h16v12H4z', circle: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16', arc: 'M4 18a10 10 0 0 1 16-12',
-      spline: 'M3 17c4-10 7 4 10-2s4-9 8-8', dim: 'M4 8v8M20 8v8M4 12h16', constr: 'M7 7h10v10H7zM4 4l3 3M20 20l-3-3', offset: 'M5 5h14v14H5zM9 9h6v6H9z',
-      extrude: 'M6 14h12v6H6zM12 14V4M9 7l3-3 3 3', revolve: 'M12 3v18M16 7a6 6 0 0 1 0 10M8 17a6 6 0 0 1 0-10', sweep: 'M4 18c6 0 6-12 16-12M4 14l0 8M20 2v8',
+      sketch: 'M4 20h16M4 20V4M8 16l8-8M14 8h2v2', line: 'M4 20L20 4', rect: 'M4 6h16v12H4z', circle: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16',
+      arc: 'M4 18a10 10 0 0 1 16-12', spline: 'M3 17c4-10 7 4 10-2s4-9 8-8', dim: 'M4 8v8M20 8v8M4 12h16', poly: 'M12 3l8 5v8l-8 5-8-5V8z',
+      extrude: 'M6 14h12v6H6zM12 14V4M9 7l3-3 3 3', revolve: 'M12 3v18M16 7a6 6 0 0 1 0 10M8 17a6 6 0 0 1 0-10', sweep: 'M4 18c6 0 6-12 16-12M4 14v8M20 2v8',
       loft: 'M5 18h6M14 6h6M5 18l9-12M11 18l9-12', hole: 'M4 6h16v12H4zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6', pattern: 'M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z',
-      fillet: 'M4 20V10a6 6 0 0 1 6-6h10', chamfer: 'M4 20V10l6-6h10', shell: 'M4 4h16v16H4zM8 8h8v8', combine: 'M8 8a5 5 0 1 0 0 10a5 5 0 1 0 0-10M16 6a5 5 0 1 0 0 10a5 5 0 1 0 0-10',
-      split: 'M12 2v20M5 5h14v14H5z', measure: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2', section: 'M4 4h16v16H4zM4 14h16', simulate: 'M4 18h16M7 18V9l5-5 5 5v9',
+      mirror: 'M12 3v18M9 7L4 12l5 5M15 7l5 5-5 5', box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', press: 'M5 12h14v8H5zM12 12V3M8 6l4-3 4 3',
+      fillet: 'M4 20V10a6 6 0 0 1 6-6h10', chamfer: 'M4 20V10l6-6h10', shell: 'M4 4h16v16H4zM8 8h8v8H8z', combine: 'M8 8a5 5 0 1 0 0 10a5 5 0 1 0 0-10M16 6a5 5 0 1 0 0 10a5 5 0 1 0 0-10',
+      split: 'M12 2v20M5 5h14v14H5z', move: 'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M21 12l-3-3M21 12l-3 3', del: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
+      component: 'M4 4h7v7H4zM13 13h7v7h-7zM11 7h4v6', joint: 'M7 12a3 3 0 1 0 0.01 0M17 12a3 3 0 1 0 0.01 0M10 12h4', plane: 'M3 15l6-8h12l-6 8z', axis: 'M12 2v20M9 5l3-3 3 3',
+      point: 'M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0', measure: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2', section: 'M4 4h16v16H4zM4 14h16', mass: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v8M8 12h8',
+      insert: 'M12 3v12M8 11l4 4 4-4M4 17v3h16v-3', image: 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4', select: 'M5 3l13 8-6 1-3 6z', window: 'M4 4h16v16H4z',
+      trim: 'M5 5l14 14M5 19L12 12M16 4a2 2 0 1 0 0.01 0', offset: 'M5 5h14v14H5zM9 9h6v6H9z', coincident: 'M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0', hv: 'M5 19h14M5 19V5',
+      parallel: 'M8 4L4 20M20 4l-4 16', perp: 'M5 19h14M12 19V5', tangent: 'M3 16h18M12 16a5 5 0 1 0 0.01 0', equal: 'M5 9h14M5 15h14', fix: 'M7 11h10v9H7zM9 11V7a3 3 0 0 1 6 0v4',
+      check: 'M5 12l5 5 9-10', print: 'M6 9V3h12v6M6 17H4v-6h16v6h-2M7 14h10v7H7z', bom: 'M4 4h16v4H4zM4 10h16v4H4zM4 16h16v4H4z', addin: 'M12 5v14M5 12h14',
+      orbit: 'M12 5a7 3 0 1 0 0.01 0M19 8l1 3-3 0', look: 'M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6M12 10a2 2 0 1 0 0.01 0', pan: 'M12 3v18M3 12h18', zoom: 'M10 4a6 6 0 1 0 0.01 0M15 15l6 6',
+      fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', display: 'M3 5h18v12H3zM8 21h8', grid: 'M4 4h16v16H4zM4 12h16M12 4v16', views: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+      first: 'M6 5v14M19 5l-9 7 9 7z', prev: 'M17 5l-9 7 9 7z', playic: 'M7 5l11 7-11 7z', next: 'M7 5l9 7-9 7z', last: 'M18 5v14M5 5l9 7-9 7z',
     };
-    const G = {
-      Sketch: [['Line', 'line'], ['Rectangle', 'rect'], ['Circle', 'circle'], ['Arc', 'arc'], ['Spline', 'spline'], ['Dimension', 'dim'], ['Constrain', 'constr'], ['Offset', 'offset']],
-      Solid: [['Extrude', 'extrude'], ['Revolve', 'revolve'], ['Sweep', 'sweep'], ['Loft', 'loft'], ['Hole', 'hole'], ['Pattern', 'pattern'], ['Shell', 'shell'], ['Combine', 'combine']],
-      Modify: [['Fillet', 'fillet'], ['Chamfer', 'chamfer'], ['Shell', 'shell'], ['Split', 'split'], ['Offset', 'offset'], ['Combine', 'combine'], ['Pattern', 'pattern'], ['Constrain', 'constr']],
-      Inspect: [['Measure', 'measure'], ['Section', 'section'], ['Simulate', 'simulate'], ['Dimension', 'dim']],
+    const sk = this.state.tab === 'SKETCH';
+    // Groups per tab: [label, [toolbar icons], [menu entries: [name, icon, key] or '-' for a separator]].
+    const T = {
+      SOLID: [
+        ['CREATE', [['Create sketch', 'sketch'], ['Extrude', 'extrude', 'E'], ['Revolve', 'revolve'], ['Hole', 'hole', 'H']],
+          [['Create sketch', 'sketch'], ['Derive', 'insert'], '-', ['Extrude', 'extrude', 'E'], ['Revolve', 'revolve'], ['Sweep', 'sweep'], ['Loft', 'loft'], ['Rib', 'line'], ['Web', 'pattern'], ['Emboss', 'press'], '-', ['Hole', 'hole', 'H'], ['Thread', 'spline'], '-', ['Box', 'box'], ['Cylinder', 'circle'], ['Sphere', 'circle'], ['Torus', 'circle'], ['Coil', 'spline'], ['Pipe', 'sweep'], '-', ['Pattern ▸', 'pattern'], ['Mirror', 'mirror'], '-', ['Thicken', 'offset'], ['Boundary fill', 'shell']]],
+        ['MODIFY', [['Press pull', 'press', 'Q'], ['Fillet', 'fillet', 'F'], ['Chamfer', 'chamfer'], ['Shell', 'shell'], ['Combine', 'combine'], ['Move/Copy', 'move', 'M']],
+          [['Press pull', 'press', 'Q'], ['Fillet', 'fillet', 'F'], ['Chamfer', 'chamfer'], ['Shell', 'shell'], ['Draft', 'chamfer'], ['Scale', 'box'], ['Combine', 'combine'], ['Offset face', 'offset'], ['Replace face', 'press'], ['Split face', 'split'], ['Split body', 'split'], '-', ['Move/Copy', 'move', 'M'], ['Align', 'move'], ['Delete', 'del', 'Del'], '-', ['Physical material', 'box'], ['Appearance', 'circle', 'A'], '-', ['Change parameters', 'dim'], ['Compute all', 'revolve', 'Ctrl+B']]],
+        ['ASSEMBLE', [['New component', 'component'], ['Joint', 'joint', 'J']],
+          [['New component', 'component'], ['Insert component', 'insert'], '-', ['Joint', 'joint', 'J'], ['As-built joint', 'joint', 'Shift+J'], ['Joint origin', 'point'], ['Rigid group', 'component'], '-', ['Drive joints', 'revolve'], ['Motion link', 'joint'], ['Motion study', 'playic']]],
+        ['CONSTRUCT', [['Offset plane', 'plane'], ['Axis', 'axis'], ['Point', 'point']],
+          [['Offset plane', 'plane'], ['Plane at angle', 'plane'], ['Tangent plane', 'plane'], ['Midplane', 'plane'], ['Plane through 3 points', 'plane'], '-', ['Axis through 2 points', 'axis'], ['Axis through edge', 'axis'], ['Axis perpendicular to face', 'axis'], '-', ['Point at vertex', 'point'], ['Point at centre', 'point']]],
+        ['INSPECT', [['Measure', 'measure', 'I'], ['Section analysis', 'section'], ['Centre of mass', 'mass']],
+          [['Measure', 'measure', 'I'], ['Interference', 'combine'], ['Section analysis', 'section'], '-', ['Curvature comb', 'spline'], ['Zebra', 'grid'], ['Draft analysis', 'chamfer'], '-', ['Centre of mass', 'mass'], ['Minimum radius', 'circle']]],
+        ['INSERT', [['Insert mesh', 'insert'], ['Canvas', 'image']],
+          [['Insert mesh', 'insert'], ['Insert SVG', 'spline'], ['Insert DXF', 'line'], ['Canvas', 'image'], ['Decal', 'image'], ['Insert component', 'component']]],
+        ['SELECT', [['Select', 'select']],
+          [['Select', 'select'], ['Window selection', 'window', '1'], ['Freeform selection', 'spline', '2'], ['Paint selection', 'circle', '3'], '-', ['Selection filters ▸', 'select']]],
+        ['MAKE', [['Send to plate', 'print']],
+          [['Send to plate', 'print'], ['Test it (Simulate)', 'mass']]],
+      ],
+      SKETCH: [
+        ['CREATE', [['Line', 'line', 'L'], ['2-point rectangle', 'rect', 'R'], ['Centre diameter circle', 'circle', 'C'], ['Spline', 'spline'], ['Sketch dimension', 'dim', 'D']],
+          [['Line', 'line', 'L'], ['Midpoint line', 'line'], ['Rectangle ▸', 'rect'], ['Circle ▸', 'circle'], ['Arc ▸', 'arc'], ['Polygon ▸', 'poly'], ['Ellipse', 'circle'], ['Slot ▸', 'rect'], ['Spline ▸', 'spline'], ['Conic curve', 'arc'], ['Point', 'point'], ['Text', 'insert'], '-', ['Mirror', 'mirror'], ['Circular pattern', 'revolve'], ['Rectangular pattern', 'pattern'], '-', ['Project / include ▸', 'insert', 'P'], ['Sketch dimension', 'dim', 'D']]],
+        ['MODIFY', [['Fillet', 'fillet'], ['Trim', 'trim', 'T'], ['Offset', 'offset', 'O']],
+          [['Fillet', 'fillet'], ['Chamfer ▸', 'chamfer'], ['Blend curve', 'spline'], ['Offset', 'offset', 'O'], ['Trim', 'trim', 'T'], ['Extend', 'line'], ['Break', 'split'], ['Sketch scale', 'box'], ['Move/Copy', 'move', 'M'], ['Change parameters', 'dim']]],
+        ['CONSTRAINTS', [['Horizontal/Vertical', 'hv'], ['Coincident', 'coincident'], ['Tangent', 'tangent'], ['Equal', 'equal'], ['Parallel', 'parallel'], ['Perpendicular', 'perp'], ['Fix/Unfix', 'fix']],
+          [['AutoConstrain', 'check'], '-', ['Horizontal/Vertical', 'hv'], ['Coincident', 'coincident'], ['Tangent', 'tangent'], ['Equal', 'equal'], ['Parallel', 'parallel'], ['Perpendicular', 'perp'], ['Fix/Unfix', 'fix'], ['Midpoint', 'point'], ['Concentric', 'circle'], ['Collinear', 'line'], ['Symmetry', 'mirror'], ['Curvature', 'spline']]],
+        ['INSPECT', [['Measure', 'measure', 'I']], [['Measure', 'measure', 'I'], ['Section analysis', 'section']]],
+        ['INSERT', [['Canvas', 'image']], [['Insert SVG', 'spline'], ['Insert DXF', 'line'], ['Canvas', 'image']]],
+        ['SELECT', [['Select', 'select']], [['Select', 'select'], ['Window selection', 'window', '1'], ['Freeform selection', 'spline', '2']]],
+        ['FINISH SKETCH', [['Finish sketch', 'check']], [['Finish sketch', 'check']]],
+      ],
     };
-    const groups = Object.keys(G).map((name) => {
-      const on = this.state.group === name;
-      return { name, on: on ? 'true' : 'false', pick: () => this.setState({ group: name }),
-        style: 'height: 30px; border: 0; border-radius: 8px; font-size: 12px; background: ' + (on ? '#2A2A2C' : 'transparent') + '; color: ' + (on ? '#F2F2F2' : '#8E8E93') + '; font-weight: ' + (on ? '600' : '400') };
+    const tabNames = ['SOLID', 'SURFACE', 'MESH', 'SHEET METAL', 'PLASTIC', 'MANAGE', 'UTILITIES', 'SKETCH'];
+    const tabs = tabNames.map((name) => {
+      const on = this.state.tab === name;
+      return { name, on: on ? 'true' : 'false', pick: () => this.setState({ tab: name, menu: null }),
+        style: 'height: 22px; padding: 0 10px; border: 0; border-radius: 6px; font-size: 10.5px; letter-spacing: .07em; background: ' + (on ? '#2A2A2C' : 'transparent') + '; color: ' + (on ? '#FFFFFF' : (name === 'SKETCH' ? '#BFD9FF' : '#8E8E93')) + '; font-weight: ' + (on ? '600' : '500') };
     });
-    const tools = G[this.state.group].map(([name, k]) => ({ name, icon: I[k] }));
-    const hist = [['Sole outline', 'spline'], ['Extrude', 'extrude'], ['Heel profile', 'arc'], ['Loft', 'loft'], ['Fillet', 'fillet'], ['Shell', 'shell'], ['Tread', 'pattern'], ['Heel counter', 'sweep'], ['Combine', 'combine']];
+    const set = T[sk ? 'SKETCH' : 'SOLID'];
+    let x = 0;
+    let menuLeft = 0;
+    const groups = set.map(([label, icons, items], gi) => {
+      const open = this.state.menu === label;
+      const w = icons.length * 35 + 12;
+      if (open) menuLeft = 184 + x;
+      x += w;
+      const done = label === 'FINISH SKETCH';
+      return {
+        label: label + ' ▾', expanded: open ? 'true' : 'false',
+        open: () => this.setState({ menu: open ? null : label }),
+        border: gi > 0 ? 'border-left: 1px solid #2C2C2E' : '',
+        icons: icons.map(([name, k, key]) => ({ name, title: key ? name + ' (' + key + ')' : name, icon: I[k],
+          style: done ? 'color: #0A0A0B; background: #F2F2F2; width: 40px' : '' })),
+      };
+    });
+    const entry = (set.find(([label]) => label === this.state.menu) || [])[2] || [];
+    const menuItems = entry.map((e) => e === '-' ? { sep: true, item: false } : { sep: false, item: true, name: e[0], icon: I[e[1]], key: e[2] || '' });
+    const menuOpen = menuItems.length > 0;
+    const menuStyle = 'position: absolute; top: 100px; left: ' + menuLeft + 'px; width: 240px; max-height: 600px; overflow: auto; padding: 6px; z-index: 4';
+    const nav = [['Orbit', 'orbit'], ['Look at', 'look'], ['Pan', 'pan'], ['Zoom', 'zoom'], ['Fit', 'fit'], ['Display settings', 'display'], ['Grid and snaps', 'grid'], ['Viewports', 'views']].map(([name, k]) => ({ name, icon: I[k] }));
+    const play = [['Go to start', 'first'], ['Step back', 'prev'], ['Play', 'playic'], ['Step forward', 'next'], ['Go to end', 'last']].map(([name, k]) => ({ name, icon: I[k] }));
+    const hist = [['Sole outline', 'sketch'], ['Extrude', 'extrude'], ['Heel profile', 'sketch'], ['Loft', 'loft'], ['Fillet', 'fillet'], ['Shell', 'shell'], ['Tread', 'pattern'], ['Extrude', 'extrude'], ['Heel counter', 'sweep'], ['Combine', 'combine']];
     const steps = hist.map(([name, k], i) => {
       const done = i <= this.state.marker;
       const at = i === this.state.marker;
       return { name, icon: I[k], pick: () => this.setState({ marker: i }),
-        style: 'flex: none; height: 52px; min-width: 76px; padding: 0 10px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: ' + (at ? '#F2F2F2' : (done ? '#222224' : 'transparent')) + '; color: ' + (at ? '#0A0A0B' : (done ? '#E5E5EA' : '#5A5A5E')) + '; border: 1px ' + (done ? 'solid' : 'dashed') + ' ' + (at ? '#F2F2F2' : '#3A3A3C') };
+        style: 'flex: none; width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: ' + (at ? '#F2F2F2' : (done ? '#222224' : 'transparent')) + '; color: ' + (at ? '#0A0A0B' : (done ? '#E5E5EA' : '#5A5A5E')) + '; border: 1px ' + (done ? 'solid' : 'dashed') + ' ' + (at ? '#F2F2F2' : '#3A3A3C') };
     });
-    return { groups, tools, steps };
+    const palette = ['Construction line', 'Look at', 'Sketch grid', 'Snap', 'Profile', 'Points', 'Dimensions', 'Constraints', 'Projected geometry', '3D sketch'].map((name, i) => {
+      const on = i > 1 && i < 9;
+      return { name, box: 'width: 14px; height: 14px; border-radius: 4px; box-sizing: border-box; ' + (on ? 'background: #F2F2F2' : 'border: 1px solid #5A5A5E') };
+    });
+    return {
+      tabs, groups, menuItems, menuOpen, menuStyle, nav, play, steps, palette,
+      sketching: sk, modelling: ! sk,
+      cubeFace: sk ? 'TOP' : 'FRONT',
+      readout: sk ? 'Sketch · fully constrained' : '1 profile | Area 18 940 mm²',
+      sketchRowStyle: 'padding-left: 40px; ' + (sk ? 'background: #2A2A2C; color: #FFFFFF' : ''),
+      switcherOpen: !! this.state.switcher, switcherAria: this.state.switcher ? 'true' : 'false',
+      toggleSwitcher: () => this.setState({ switcher: ! this.state.switcher, menu: null }),
+      finishSketch: () => this.setState({ tab: 'SOLID', menu: null }),
+    };
   }
 }
 </script>

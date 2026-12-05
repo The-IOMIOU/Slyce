@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Tiberiu Bolohan. Licensed under AGPL-3.0 -->
 # 0018 — Design workspace: work the way Fusion users already work
 
-**Status:** Proposed (2026-12-05, Duo 1). The spec is for the GUI owner (Duo 2); kernel gaps are
+**Status:** Accepted (2026-12-05, Duo 1); layout question answered by the owner the same day. The spec is for the GUI owner (Duo 2); kernel gaps are
 Duo 1's.
 
 ## Goal
@@ -192,7 +192,8 @@ L, R, C, D, O and T already match.
 
 ## Decision
 
-1. **Use Fusion's layout and behaviour for the Design workspace:**
+1. **Use Fusion's layout and behaviour for the Design workspace**, as floating panels in Fusion's
+   places (see the owner's answer below):
    - tabs with grouped NAME ▾ menus;
    - Browser on the left and Timeline at the bottom;
    - command panel on the right, with the inline value box on the canvas;
@@ -213,12 +214,30 @@ L, R, C, D, O and T already match.
    4. mesh tools;
    5. sheet metal, plastic and form modelling last.
 
-## Open question for the owner
+## Owner's answer on layout (2026-12-05)
 
-The approved Slyce UI ([docs/ui](../ui/README.md)) has **one floating menu** instead of fixed toolbars.
-Fusion has a fixed top toolbar. For "no learning required", this record proposes that the **Design
-workspace keeps Fusion's fixed layout**, while Prepare and the other workspaces keep the floating menu.
-The owner should confirm.
+> floating menu, in the same places as fusion
+
+Slyce's floating panels go exactly where Fusion's fixed ones are, so the eye and hand go to the same
+spot:
+
+| Floating panel | Position (same as Fusion) |
+|---|---|
+| Workspace switcher (Design ▾ … Prepare, Preview, Simulate, Device) | top left |
+| Toolbar: tabs, then groups with NAME ▾ menus; the SKETCH tab while sketching | across the top, right of the switcher |
+| Browser, with Comments under it | left, under the toolbar |
+| Command panel (Extrude…) or Sketch Palette | right, under the view cube |
+| View cube | top right |
+| Navigation bar | bottom centre |
+| Timeline | along the bottom |
+
+The panels are Slyce's: dark graphite, rounded and slightly translucent, over the dot-grid viewport, in
+monochrome, with colour only for errors (red) and notices (blue). Like the Prepare menu, they can be
+hidden or collapsed, but their default places are Fusion's. Hold-to-split does not apply here; the
+Design workspace's panels already sit apart.
+
+The mockup is the Design board in [docs/ui/mockups](../ui/mockups/Design.dc.html), pictured in
+[design-cad.png](../ui/reference/design-cad.png).
 
 ## Not covered
 

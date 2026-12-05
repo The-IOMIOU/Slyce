@@ -20,7 +20,8 @@ Rendered from the approved mockups at 1440 × 900 (multi-monitor at 1600 × 760)
 | Prepare, split | [prepare-split.png](reference/prepare-split.png) | The same menu after "hold to split": two panels, the second docked on the other side |
 | Prepare, docked right | [prepare-docked-right.png](reference/prepare-docked-right.png) | Menu docked right, viewport zoomed in, bed grid switched to 1 cm |
 | Simulate | [simulate.png](reference/simulate.png) | Test picker, pressure emitter, material from filament, failure report, ranked scenarios, safe rating, failure playback in real time / 10× / 100× slower |
-| Design (CAD) | [design-cad.png](reference/design-cad.png) | Fusion-style sketching: tool groups, model tree, parameters, sketch with dimensions, history timeline. The owner wants this one worked on further |
+| Design (CAD) | [design-cad.png](reference/design-cad.png) | Laid out like Fusion ([0018](../decisions/0018-design-workspace-fusion-parity.md)), as floating panels in the same places: switcher top left, tabs and grouped menus across the top (Create menu open), browser left, view cube and Extrude panel right, navigation bar bottom centre, timeline along the bottom |
+| Design, sketching | [design-sketch.png](reference/design-sketch.png) | The SKETCH tab with Create / Modify / Constraints, the sketch palette on the right, a dimensioned sketch |
 | Settings: Strength | [settings-strength.png](reference/settings-strength.png) | Settings window with tabs, Global / per-object scopes, Simple / Advanced / Expert, all 26 infill patterns with honeycomb as default, "remember for this filament" |
 | Settings: Quality | [settings-quality.png](reference/settings-quality.png) | Quality presets 0.08–0.28 mm that change only layer height and surface quality |
 | Multi-monitor | [multi-monitor.png](reference/multi-monitor.png) | Workspaces dragged onto other screens, each running at the same time |
@@ -77,8 +78,9 @@ way to meet them.
 - Simulate: the destruction-system layout in [0004](../decisions/0004-fea-solver.md). The solver is not
   built yet. Duo 2 builds the panels, playback controls and report layout with placeholder data, and Duo 1
   connects them later.
-- Design: the Fusion-style CAD workspace ([0003](../decisions/0003-cad-kernel-and-solver.md)). The owner
-  says this board needs more work, so propose improvements, don't just copy it.
+- Design: the CAD workspace must work like Autodesk Fusion so its users need no learning: same layout,
+  tool names, menus and shortcuts, as floating panels in Fusion's places, with our own icons
+  ([0018](../decisions/0018-design-workspace-fusion-parity.md) has every menu and key).
 
 ## Constraints
 
