@@ -419,7 +419,12 @@ public:
     bool                         has_brim() const       {
         return ((this->config().brim_type != btNoBrim && this->config().brim_width.value > 0.) || this->config().brim_type == btAutoBrim
             || (this->config().brim_type == btPainted && !this->model_object()->brim_points.empty()))
-            && ! this->has_raft();
+            && (! this->has_raft() || this->has_raft_brim());
+    }
+
+    // Slyce: raft + brim mode. The brim is built around the raft's first layer instead of the object.
+    bool                         has_raft_brim() const  {
+        return this->config().raft_brim_mode.value && this->has_raft();
     }
 
     // Belt brim.  A tilted belt needs its brim laid onto the belt plane over many

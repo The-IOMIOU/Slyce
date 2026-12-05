@@ -2166,6 +2166,17 @@ void PrintConfigDef::init_fff_params()
     def->mode = comAdvanced;
     def->set_default_value(new ConfigOptionBool(false));
 
+    // Slyce: one-switch bed adhesion. The engine part: with a raft, the brim rings the raft instead of being dropped.
+    def = this->add("raft_brim_mode", coBool);
+    def->label = L("Raft + brim mode");
+    def->category = L("Support");
+    def->tooltip = L("Prints the object on a raft and surrounds the raft's first layer with a brim, for parts that lift "
+                     "or warp. Turning it on sets 2 raft layers, an outer brim 10 mm wide and no brim gap; each can then "
+                     "be changed. While it is on, the brim width is measured from the edge of the raft and the brim is "
+                     "joined to it. Without raft layers, the brim is a normal brim around the object.");
+    def->mode = comSimple;
+    def->set_default_value(new ConfigOptionBool(false));
+
     def = this->add("combine_brims", coBool);
     def->label = L("Combine brims");
     def->category = L("Support");

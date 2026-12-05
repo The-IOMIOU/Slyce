@@ -35,3 +35,19 @@ raised a possible patent issue around non-planar slicing. Unverified; to be chec
   measuring.
 - Whether Bambu firmware accepts the required Z moves within extrusion moves at useful speeds
   (expected yes for G-code `G1` with Z, but must be tested).
+
+## Owner requirements (2026-12-05)
+
+The owner plans a working session on non-planar printing and has ideas to bring; these are the fixed
+points so far.
+
+- **Feasibility check built into the app.** A non-planar path can be impossible to print on a given
+  machine even when the slicer can generate it. Before a non-planar slice is accepted, Slyce checks it
+  against the printer and says clearly what fails and where, instead of producing G-code that crashes.
+  Candidate checks, to be confirmed in research: nozzle, heater block and fan duct clearance against
+  already-printed material (the head's real shape per printer model, not a single angle); maximum slope
+  per path; gantry and part-cooling duct clearance at the path's height; the printer's Z speed and
+  acceleration limits; and whether the part still adheres and cools as expected.
+- **A print style among others.** Non-planar is one of several printing styles chosen from the menu
+  (with standard, fuzzy skin, vase, ironing and future ones), each with its full settings exposed, not
+  hidden.

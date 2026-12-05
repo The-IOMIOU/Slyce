@@ -1708,3 +1708,59 @@ TEST_CASE("Belt brim slices when every object is a flush target", "[SkirtBrim][b
     const std::string out = gcode(print);
     CHECK(out.find(";TYPE:Brim") != std::string::npos);
 }
+
+// Slyce: raft + brim mode. A 20 mm cube on a 2-layer raft with a 10 mm outer brim and no gap.
+TEST_CASE("Raft + brim mode rings the raft with a brim of the set width", "[SkirtBrim]")
+{
+    const bool   raft_brim  = GENERATE(false, true);
+    const double brim_width = 10.;
+    DynamicPrintConfig config = DynamicPrintConfig::full_print_config();
+    config.set_deserialize_strict({ { "skirt_loops", 0 }, { "raft_layers", 2 }, { "brim_type", "outer_only" },
+                                    { "brim_width", brim_width }, { "brim_object_gap", 0 }, { "layer_height", 0.2 },
+                                    { "raft_brim_mode", raft_brim } });
+    Print print;
+    Model model;
+    init_print({ cube(20) }, print, model, config, nullptr, false);
+    print.apply(model, config);
+    print.process();
+
+    DYNAMIC_SECTION("raft_brim_mode " << raft_brim) {
+        if (! raft_brim) {
+            // Without the mode a raft still drops the brim, as before.
+            CHECK(brim_loop_count(print) == 0);
+        } else {
+            REQUIRE(brim_loop_count(print) > 0);
+            const PrintObject &object = *print.objects().front();
+            REQUIRE(! object.support_layers().empty());
+            BoundingBox raft = get_extents(object.support_layers().front()->support_fills.polygons_covered_by_spacing());
+            const Vec3d plate_origin = print.get_plate_origin();
+            Point shift = object.instances().front().shift_without_plate_offset();
+            shift += Point(scaled(plate_origin.x()), scaled(plate_origin.y()));
+            raft.translate(shift);
+
+            BoundingBox brim;
+            for (const auto &kv : print.get_brimMap()) {
+                Polylines paths;
+                kv.second.collect_polylines(paths);
+                for (const Polyline &path : paths)
+                    brim.merge(get_extents(path));
+            }
+            // The brim reaches brim_width past the raft on every side, to within a line or so.
+            const double line = print.brim_flow().spacing();
+            for (const double reach : { unscaled(raft.min.x() - brim.min.x()), unscaled(brim.max.x() - raft.max.x()),
+                                        unscaled(raft.min.y() - brim.min.y()), unscaled(brim.max.y() - raft.max.y()) }) {
+                CHECK(reach > brim_width - 2. * line);
+                CHECK(reach < brim_width + line);
+            }
+            // And none of it lies on the raft.
+            const BoundingBox raft_inside(raft.min + Point(scaled(1.), scaled(1.)), raft.max - Point(scaled(1.), scaled(1.)));
+            for (const auto &kv : print.get_brimMap()) {
+                Polylines paths;
+                kv.second.collect_polylines(paths);
+                for (const Polyline &path : paths)
+                    for (const Point &point : path.points)
+                        CHECK(! raft_inside.contains(point));
+            }
+        }
+    }
+}

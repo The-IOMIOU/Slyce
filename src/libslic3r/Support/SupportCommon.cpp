@@ -413,7 +413,8 @@ SupportGeneratorLayersPtr generate_raft_base(
 {
     // If there is brim to be generated, calculate the trimming regions.
     Polygons brim;
-    if (object.has_brim()) {
+    // Slyce: with a raft, a brim (raft + brim mode) rings the raft and must not trim it.
+    if (object.has_brim() && ! object.has_raft()) {
         // The object does not have a raft.
         // Calculate the area covered by the brim.
         const BrimType brim_type       = object.config().brim_type;

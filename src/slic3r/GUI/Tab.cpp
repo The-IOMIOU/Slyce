@@ -2188,6 +2188,18 @@ void Tab::on_value_change(const std::string& opt_key, const boost::any& value)
         }
     }
 
+    // Slyce: switching raft + brim mode on fills in its settings: 2 raft layers and an outer brim 10 mm wide,
+    // joined to the raft. They stay editable; switching the mode off leaves them as they are.
+    if (opt_key == "raft_brim_mode" && m_type == Preset::TYPE_PRINT && m_config->opt_bool("raft_brim_mode")) {
+        DynamicPrintConfig new_conf = *m_config;
+        if (new_conf.opt_int("raft_layers") == 0)
+            new_conf.set_key_value("raft_layers", new ConfigOptionInt(2));
+        new_conf.set_key_value("brim_type", new ConfigOptionEnum<BrimType>(btOuterOnly));
+        new_conf.set_key_value("brim_width", new ConfigOptionFloat(10.));
+        new_conf.set_key_value("brim_object_gap", new ConfigOptionFloat(0.));
+        m_config_manipulation.apply(m_config, &new_conf);
+    }
+
     if (opt_key == "compatible_prints")
         this->compatible_widget_reload(m_compatible_prints);
     if (opt_key == "compatible_printers")
@@ -3462,6 +3474,7 @@ void TabPrint::build()
         optgroup->append_single_option_line("single_loop_draft_shield", "others_settings_skirt#single-loop-after-first-layer");
 
         optgroup = page->new_optgroup(L("Brim"), L"param_adhension");
+        optgroup->append_single_option_line("raft_brim_mode");
         optgroup->append_single_option_line("brim_type", "others_settings_brim#type");
         optgroup->append_single_option_line("brim_width", "others_settings_brim#width");
         optgroup->append_single_option_line("leading_brim_length", "others_settings_brim#leading-length");
