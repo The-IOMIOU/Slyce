@@ -16,6 +16,19 @@
 #include <string>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <termios.h>
+#include <unistd.h>
+#endif
+
 #ifndef BAMBULAN_DEFAULT_CA
 #define BAMBULAN_DEFAULT_CA ""
 #endif
@@ -36,10 +49,40 @@ int usage()
         "        [--plate N] [--no-level] [--timelapse] [--ams <mapping, e.g. [0]>]\n"
         "  upload <file>               upload only\n"
         "  pause | resume | stop       control the running print\n"
+        "  light on | light off        switch the chamber light (a harmless test of commands)\n"
         "\n"
         "The access code (on the printer: Settings > WLAN) is read from SLYCE_BAMBU_CODE, or asked for.\n"
         "The printer must be in LAN Only mode with Developer Mode on.\n";
     return 2;
+}
+
+// Reads a line without showing it on the screen.
+std::string read_secret()
+{
+    std::string line;
+#ifdef _WIN32
+    HANDLE in   = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD  mode = 0;
+    const bool console = GetConsoleMode(in, &mode) != 0;
+    if (console)
+        SetConsoleMode(in, mode & ~DWORD(ENABLE_ECHO_INPUT));
+    std::getline(std::cin, line);
+    if (console)
+        SetConsoleMode(in, mode);
+#else
+    termios old {};
+    const bool tty = tcgetattr(STDIN_FILENO, &old) == 0;
+    if (tty) {
+        termios quiet = old;
+        quiet.c_lflag &= ~tcflag_t(ECHO);
+        tcsetattr(STDIN_FILENO, TCSANOW, &quiet);
+    }
+    std::getline(std::cin, line);
+    if (tty)
+        tcsetattr(STDIN_FILENO, TCSANOW, &old);
+#endif
+    std::cout << std::endl;
+    return line;
 }
 
 std::string base_name(const std::string &path)
@@ -127,8 +170,8 @@ int main(int argc, char **argv)
     if (const char *code = std::getenv("SLYCE_BAMBU_CODE"))
         printer.access_code = code;
     if (printer.access_code.empty()) {
-        std::cout << "Access code: " << std::flush;
-        std::getline(std::cin, printer.access_code);
+        std::cout << "Access code (not shown): " << std::flush;
+        printer.access_code = read_secret();
     }
 
     const std::string cmd = args[0];
@@ -201,6 +244,7 @@ int main(int argc, char **argv)
     else if (cmd == "pause") { json = cmd_pause(seq); name = "pause"; }
     else if (cmd == "resume") { json = cmd_resume(seq); name = "resume"; }
     else if (cmd == "stop") { json = cmd_stop(seq); name = "stop"; }
+    else if (cmd == "light" && args.size() >= 2 && (args[1] == "on" || args[1] == "off")) { json = cmd_chamber_light(seq, args[1] == "on"); name = "ledctrl"; }
     else return usage();
 
     if (! session.send(json, err)) {

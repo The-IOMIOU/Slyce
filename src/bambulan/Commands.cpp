@@ -53,6 +53,16 @@ std::string cmd_pause(Sequence &seq) { return simple_print_command(seq, "pause")
 std::string cmd_resume(Sequence &seq) { return simple_print_command(seq, "resume"); }
 std::string cmd_stop(Sequence &seq) { return simple_print_command(seq, "stop"); }
 
+std::string cmd_chamber_light(Sequence &seq, bool on)
+{
+    // The flashing fields are ignored for on/off but must be present.
+    json j;
+    j["system"] = { { "sequence_id", seq.next() }, { "command", "ledctrl" }, { "led_node", "chamber_light" },
+                    { "led_mode", on ? "on" : "off" }, { "led_on_time", 500 }, { "led_off_time", 500 },
+                    { "loop_times", 1 }, { "interval_time", 1000 } };
+    return j.dump();
+}
+
 std::string cmd_project_file(Sequence &seq, const ProjectFileParams &p)
 {
     json j;
@@ -90,6 +100,13 @@ bool Status::merge_report(const std::string &text)
     const json j = json::parse(text, nullptr, false);
     if (j.is_discarded() || ! j.is_object())
         return false;
+    auto sys = j.find("system");
+    if (sys != j.end() && sys->is_object()) {
+        take(*sys, "command", command);
+        take(*sys, "result", result);
+        take(*sys, "reason", reason);
+        return true;
+    }
     auto it = j.find("print");
     if (it == j.end() || ! it->is_object())
         return false;

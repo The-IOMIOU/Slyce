@@ -27,6 +27,8 @@ std::string cmd_pushall(Sequence &seq);
 std::string cmd_pause(Sequence &seq);
 std::string cmd_resume(Sequence &seq);
 std::string cmd_stop(Sequence &seq);
+// Chamber light on or off: a harmless command for checking that the printer accepts commands.
+std::string cmd_chamber_light(Sequence &seq, bool on);
 
 struct ProjectFileParams
 {
@@ -63,7 +65,8 @@ struct Status
     // The result of the last command, when the report answers one.
     std::optional<std::string> command, result, reason;
 
-    // Returns false when the message is not JSON or not a print report.
+    // Reads print reports, and the command/result/reason of system replies. Returns false when the
+    // message is not JSON or neither.
     bool merge_report(const std::string &json);
     std::string summary() const;
 };

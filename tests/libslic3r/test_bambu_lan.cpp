@@ -147,3 +147,30 @@ TEST_CASE("Partial status reports merge into one state", "[BambuLan]")
     CHECK(s.find("42%") != std::string::npos);
     CHECK(s.find("layer 10/100") != std::string::npos);
 }
+
+TEST_CASE("The chamber light command carries every ledctrl field", "[BambuLan]")
+{
+    Sequence   seq;
+    const auto j = nlohmann::json::parse(cmd_chamber_light(seq, true));
+    const auto &sys = j["system"];
+    CHECK(sys["command"] == "ledctrl");
+    CHECK(sys["led_node"] == "chamber_light");
+    CHECK(sys["led_mode"] == "on");
+    // Only used when flashing, but the printer expects them present.
+    CHECK(sys.contains("led_on_time"));
+    CHECK(sys.contains("led_off_time"));
+    CHECK(sys.contains("loop_times"));
+    CHECK(sys.contains("interval_time"));
+    CHECK(nlohmann::json::parse(cmd_chamber_light(seq, false))["system"]["led_mode"] == "off");
+}
+
+TEST_CASE("A reply to a system command is read for its result", "[BambuLan]")
+{
+    Status st;
+    CHECK(st.merge_report(R"({"system":{"sequence_id":"3","command":"ledctrl","led_node":"chamber_light","result":"SUCCESS"}})"));
+    REQUIRE(st.command.has_value());
+    CHECK(*st.command == "ledctrl");
+    REQUIRE(st.result.has_value());
+    CHECK(*st.result == "SUCCESS");
+    CHECK_FALSE(st.gcode_state.has_value());
+}

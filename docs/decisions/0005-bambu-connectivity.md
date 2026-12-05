@@ -129,3 +129,14 @@ tool. Checked so far:
   - anything on a real printer.
 
   The first real test is the owner's P1S in LAN Only + Developer Mode.
+
+**First real printer (2026-12-05).** The owner's P1S was on firmware in normal (cloud) mode with LAN Only
+off:
+- Ports 8883, 990 and 6000 answered.
+- The certificate on 8883 and 990 is `CN=<serial>`, issued by `BBL CA`, and verifies against the bundled
+  `resources/cert/printer.cer` with the serial as host name. No pin is needed.
+- `status` logged in with the access code and read the printer's state: idle, nozzle 22.7 °C,
+  bed 22.2 °C. Read-only status therefore works without Developer Mode.
+- Commands (`light on/off`, the harmless check) and printing still need LAN Only + Developer Mode, and
+  have not been tried on the printer yet.
+
