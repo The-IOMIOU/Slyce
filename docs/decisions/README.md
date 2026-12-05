@@ -24,6 +24,7 @@ where that is the truth.
 | [0015](0015-phone-app.md) | Phone app: send, camera, full slicer, model browsing | Proposed (last phase) |
 | [0016](0016-filament-inventory.md) | Filament inventory: grams left per spool, subtract what each print used | Proposed |
 | [0017](0017-composable-presets.md) | Composable presets: quality-only layer presets, infill per filament, honeycomb default | Proposed |
+| [0100](0100-ui-implementation.md) | UI: floating menu, animations and dot grid drawn in the GL canvas with ImGui; separate windows stay wx (Duo 2) | Proposed; prototype on `duo2/ui-prototype` |
 
 ## Licence compatibility table
 
