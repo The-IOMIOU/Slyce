@@ -59,3 +59,73 @@ Summary (to be re-checked against those sources while implementing):
   extracting or impersonating Bambu's client credentials, which conflicts with their terms and
   with the brief's security rule. Revisit only if Bambu publishes an official third-party API.
 - **Firmware reverse engineering / custom firmware: not started; will ask the owner first.**
+
+## Re-check and build plan (2026-12-05, Duo 1)
+
+**Bambu's rules today.** No 2026 change was found. Third-party control of a P1S still needs **LAN Only
+mode with Developer Mode on**, both set on the printer's screen:
+- The P1S path is Settings → WLAN → LAN Only, then Developer Mode on the same page, confirming a risk
+  notice.
+- Read-only status over MQTT works without it. Commands need it. A field report says unsigned commands
+  fail with a verification error in LAN Only mode alone.
+- The cost is losing Bambu Handy and cloud printing while it is on. Firmware updates then come by SD card
+  or by briefly going back to the cloud.
+
+Sources: [Rackrew handbook, checked
+2026-10-30](https://rackrew.com/handbook/bambu-lan-only-developer-mode),
+[P1S developer-mode guide](https://github.com/DinkFlex/bambu-p1s-developer-mode-calibration-guide/blob/main/README.md),
+[owo-print field report](https://github.com/OwO-Workshop/owo-print/issues/9),
+[Tom's Hardware](https://www.tomshardware.com/3d-printing/bambu-lab-removes-third-party-app-support-for-p-and-a-series-3d-printers).
+
+**Protocol.** From OpenBambuAPI `mqtt.md`, `ftp.md`, `video.md` and `tls.md`. Those are GFDL-1.3
+documentation: we implement from it and copy none of its text into code.
+- **MQTT:** TLS on port 8883. User `bblp`, password the printer's LAN access code. The printer reports
+  on `device/<serial>/report` and takes commands on `device/<serial>/request`.
+  - `{"pushing":{"command":"pushall"}}` asks for the full state. The docs advise against sending it
+    often on P1-series printers.
+  - `print.project_file` starts a print. The `.gcode.3mf` is named by `url` (`ftp:///<file>`) and the
+    plate by `param` (`Metadata/plate_<n>.gcode`). With `use_ams` set, `ams_mapping` is required.
+  - `print.pause`, `print.resume` and `print.stop` control a running print.
+  - P1-series printers send only changed fields after the first report.
+- **Upload:** implicit FTPS on port 990, same credentials.
+- **Camera (P1/A1):** a TLS socket on port 6000. It starts with an 80-byte login packet and then sends
+  1280 × 720 JPEG frames, each behind a 16-byte header.
+- **Certificates:** the printer's certificate is issued by Bambu Lab's CA, and its common name is the
+  printer's **serial number**, so clients must send the serial as SNI and check the name against it.
+  - The fork already ships Bambu's printer CA as `resources/cert/printer.cer` (subject
+    `BBL CA2 RSA`, valid 2025–2050).
+  - Older printers may chain to an earlier Bambu CA. If verification fails, the user is shown the
+    certificate fingerprint and can choose to trust that one printer. Verification is never switched
+    off silently.
+
+**How it is built.** No new dependencies:
+- **MQTT:** a small MQTT 3.1.1 client over Boost.Asio and OpenSSL, both already linked. It needs CONNECT,
+  SUBSCRIBE, PUBLISH at QoS 0/1, PING and DISCONNECT.
+- **FTPS:** the bundled libcurl, which is built with OpenSSL and FTP. The URL uses the serial as the
+  host name, mapped to the printer's IP with `CURLOPT_RESOLVE`, so curl's SNI and name checks work as
+  they should.
+
+**Order.**
+1. Protocol pieces with unit tests: MQTT packet encode/decode, command JSON, the camera frame parser.
+2. A small command-line tool for the owner's P1S: connect, show status, upload a `.gcode.3mf`, start,
+   pause, resume and stop. This allows LAN printing before any GUI work.
+3. A `BambuLanPrinterAgent` behind the existing printer-agent boundary, so the Device tab and *Print*
+   work in the current app. The new UI (Duo 2) then picks it up.
+4. Camera, then printer discovery on the network. Until discovery exists, the IP, serial and access code
+   are typed in; the printer shows all three on its screen.
+
+**Steps 1 and 2 done (2026-12-05):** the `bambulan` library (`src/bambulan/`) and the `slyce-bambu-lan`
+tool. Checked so far:
+- **Unit tests** (`test_bambu_lan.cpp`): MQTT encoding and decoding, and the command and report JSON.
+- **Against a local TLS stand-in and a fake printer broker:**
+  - a certificate from an untrusted CA is refused, and its key is offered as a pin;
+  - a wrong pin is refused;
+  - a certificate whose name does not match the serial is refused;
+  - a wrong access code is reported as such;
+  - `status` reads the report;
+  - `pause` is sent and the printer's success reply is read.
+- **Not checked yet:**
+  - the FTPS upload (no test server);
+  - anything on a real printer.
+
+  The first real test is the owner's P1S in LAN Only + Developer Mode.
