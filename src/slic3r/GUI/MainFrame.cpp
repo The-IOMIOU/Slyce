@@ -122,6 +122,8 @@
 
 #include "GUI_App.hpp"
 #include "Mcp/AutomationRuntime.hpp"
+#include "Mcp/WindowNames.hpp" // Slyce: printer pages hidden from automation (decision 0022)
+#include <initializer_list>
 #include "ImGuiWrapper.hpp"
 #include "OpenGLManager.hpp"
 #include "Shortcuts.hpp"
@@ -1737,6 +1739,13 @@ void MainFrame::init_tabpanel() {
     m_calibration_page = new LazyPage<CalibrationPanel>(m_tabpanel, TAB_ID_CALIBRATION, 30);
     m_lazy_pages.push_back(m_calibration_page);
     m_tabpanel->AddPage(TAB_ID_CALIBRATION, m_calibration_page, _L("Calibration"), "tab_calibration_active");
+
+    // Slyce: the pages whose buttons and web views move, heat and print are the person's alone (decision 0022), so
+    // the MCP GUI tools never see or click them. Agents read a printer through printer_status, and every print
+    // start still asks the person (Slyce/PrinterAccord).
+    for (wxWindow* printer_page : std::initializer_list<wxWindow*>{m_monitor_page, m_printer_view_page, m_multi_machine_page,
+                                                                   m_calibration_page})
+        printer_page->SetName(Mcp::kHiddenFromAutomation);
 
     // Plugin pages are appended after the built-in tabs; their ids are namespaced
     // (plugin.<plugin_key>.<name>) so they can't collide with the built-in TAB_ID_* constants.

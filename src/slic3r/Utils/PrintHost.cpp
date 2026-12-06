@@ -11,6 +11,7 @@
 #include <boost/filesystem/operations.hpp>
 #include "libslic3r/LifecycleEvents.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
+#include "slic3r/GUI/Slyce/PrinterAccord.hpp" // Slyce: printer accord
 #include <vector>
 #include <thread>
 #include <algorithm>
@@ -457,6 +458,20 @@ bool PrintHostJobQueue::upload_job(PrintHostJob &job, PrintHost::ProgressFn prog
 {
     // Captured before upload_data is moved into upload() below.
     const std::string upload_filename = job.upload_data.source_path.filename().string();
+
+    // Slyce: while automation can drive Slyce, a print starts or joins the printer's queue only with the person's
+    // accord (decision 0022). Without it the file is still uploaded, but nothing prints.
+    const PrintHostPostUploadAction post_action = job.upload_data.post_action;
+    if (post_action == PrintHostPostUploadAction::StartPrint || post_action == PrintHostPostUploadAction::QueuePrint) {
+        GUI::Slyce::AccordRequest request;
+        request.action  = GUI::Slyce::PrinterAction::UploadAndPrint;
+        request.printer = job.printhost->get_host();
+        request.file    = upload_filename;
+        if (!GUI::Slyce::request_accord(request)) {
+            BOOST_LOG_TRIVIAL(warning) << "PrintHostJobQueue: printing " << upload_filename << " was not approved; uploading it only";
+            job.upload_data.post_action = PrintHostPostUploadAction::None;
+        }
+    }
 
     {
         LifecycleEventContext ctx;

@@ -19,10 +19,23 @@
 #include "IPrinterAgent.hpp"
 #include "BBLNetworkPlugin.hpp"
 #include "bambu_networking.hpp"
+#include "slic3r/GUI/Slyce/PrinterAccord.hpp" // Slyce: printer accord
 
 namespace Slic3r {
 
 namespace {
+
+// Slyce: a print starts only with the person's accord while automation can drive Slyce (decision 0022).
+// Every route to a print (the Print dialog, calibration, multi-device sending, plugins) passes through here.
+bool slyce_print_accord(const PrintParams& params)
+{
+    GUI::Slyce::AccordRequest request;
+    request.action  = GUI::Slyce::PrinterAction::StartPrint;
+    request.printer = params.dev_name.empty() ? params.dev_id : params.dev_name;
+    request.file    = params.project_name.empty() ? params.task_name : params.project_name;
+    return GUI::Slyce::request_accord(request);
+}
+
 
 template<typename Fn>
 int invoke_on_all_cloud_agents(const std::map<std::string, std::shared_ptr<ICloudServiceAgent>>& cloud_agents, Fn&& fn)
@@ -1039,6 +1052,8 @@ int NetworkAgent::del_subscribe(std::vector<std::string> dev_list)
 
 int NetworkAgent::start_print(PrintParams params, OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn, OnWaitFn wait_fn)
 {
+    if (m_printer_agent && !slyce_print_accord(params))
+        return BAMBU_NETWORK_ERR_CANCELED;
     if (m_printer_agent)
         return m_printer_agent->start_print(params, update_fn, cancel_fn, wait_fn);
     return -1;
@@ -1046,6 +1061,8 @@ int NetworkAgent::start_print(PrintParams params, OnUpdateStatusFn update_fn, Wa
 
 int NetworkAgent::start_local_print_with_record(PrintParams params, OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn, OnWaitFn wait_fn)
 {
+    if (m_printer_agent && !slyce_print_accord(params))
+        return BAMBU_NETWORK_ERR_CANCELED;
     if (m_printer_agent)
         return m_printer_agent->start_local_print_with_record(params, update_fn, cancel_fn, wait_fn);
     return -1;
@@ -1060,6 +1077,8 @@ int NetworkAgent::start_send_gcode_to_sdcard(PrintParams params, OnUpdateStatusF
 
 int NetworkAgent::start_local_print(PrintParams params, OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn)
 {
+    if (m_printer_agent && !slyce_print_accord(params))
+        return BAMBU_NETWORK_ERR_CANCELED;
     if (m_printer_agent)
         return m_printer_agent->start_local_print(params, update_fn, cancel_fn);
     return -1;
@@ -1067,6 +1086,8 @@ int NetworkAgent::start_local_print(PrintParams params, OnUpdateStatusFn update_
 
 int NetworkAgent::start_sdcard_print(PrintParams params, OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn)
 {
+    if (m_printer_agent && !slyce_print_accord(params))
+        return BAMBU_NETWORK_ERR_CANCELED;
     if (m_printer_agent)
         return m_printer_agent->start_sdcard_print(params, update_fn, cancel_fn);
     return -1;

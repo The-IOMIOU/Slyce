@@ -721,6 +721,8 @@ The dialog is left to the client: the printer, bed levelling, flow calibration, 
 button that prints, or the file name, the storage and the button that sends. Nothing prints or sends until that
 button is pressed.
 
+In Slyce, while the automation runtime runs, a print start, an upload that prints and a resume also wait for a person to approve them in a dialog no tool can see or answer, so a client that presses the button gets the print only once the person agrees (Slyce decision 0022). The Device, Multi-device and Calibration tabs are hidden from the GUI tools.
+
 A printer's print host is a printer setting (`host_type`, `print_host`, `printhost_apikey`, and `bbl_use_printhost`
 on a Bambu printer), which `settings_set {type: "printer"}` writes. An upload is a row of `app_state.uploads`, a
 person's uploads included: `id` (the queue's ID column, from 1), `state` (`queued`, `uploading`, `error`,

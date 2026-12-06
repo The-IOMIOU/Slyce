@@ -633,7 +633,8 @@ void PrintJob::process(Ctl &ctl)
                 else {
                     params.comments = (boost::format("failed(%1%)") % result).str();
                 }
-                if (result < 0) {
+                // Slyce: a print the person didn't approve (decision 0022) is not retried through the cloud.
+                if (result < 0 && result != BAMBU_NETWORK_ERR_CANCELED) {
                     is_try_lan_mode_failed = true;
                     // try to send with cloud
                     BOOST_LOG_TRIVIAL(warning) << "print_job: try to send with cloud";
