@@ -108,15 +108,25 @@ TEST_CASE("Tip is cut back when a shifted tooth would end in a point", "[Gears]"
 
 TEST_CASE("Lewis form factor grows with tooth count and profile shift", "[Gears]")
 {
+    // Textbook Y is for the full tooth, so compare without backlash. Backlash is a fixed thinning in mm, so with
+    // it a small module's tooth is relatively thinner and weaker, which the strength estimate keeps.
+    auto full = [](int teeth, double module = 1.0) {
+        GearSpec s = spur(teeth, module);
+        s.backlash = 0.0;
+        return s;
+    };
     // The usual value for 20 teeth is about 0.32 (EES fit to Shigley: 0.3192). Our tooth comes out somewhat
     // lower, which errs on the safe side; decision 0023 records the difference.
-    const double y20 = lewis_form_factor(spur(20));
+    const double y20 = lewis_form_factor(full(20));
     CHECK(y20 > 0.3192 * 0.8);
     CHECK(y20 < 0.3192 * 1.1);
     // Bigger gears have stronger teeth, and the module does not change Y.
-    CHECK(lewis_form_factor(spur(12)) < y20);
-    CHECK(y20 < lewis_form_factor(spur(50)));
-    CHECK_THAT(lewis_form_factor(spur(20, 2.0)), WithinRel(y20, 0.02));
+    CHECK(lewis_form_factor(full(12)) < y20);
+    CHECK(y20 < lewis_form_factor(full(50)));
+    CHECK_THAT(lewis_form_factor(full(20, 2.0)), WithinRel(y20, 0.02));
+    // Backlash thins the tooth, more so at a small module.
+    CHECK(lewis_form_factor(spur(20)) < y20);
+    CHECK(lewis_form_factor(spur(20)) < lewis_form_factor(spur(20, 2.0)));
     // Profile shift against undercut makes a small pinion's tooth stronger.
     GearSpec shifted      = spur(10);
     shifted.profile_shift = min_profile_shift(10, 20);
@@ -124,7 +134,7 @@ TEST_CASE("Lewis form factor grows with tooth count and profile shift", "[Gears]
     // sigma = F / (b m Y)
     GearSpec s   = spur(20);
     s.face_width = 6.0;
-    CHECK_THAT(tooth_break_force(s, 65.0), WithinRel(65.0 * 6.0 * 1.0 * y20, 1e-9));
+    CHECK_THAT(tooth_break_force(s, 65.0), WithinRel(65.0 * 6.0 * 1.0 * lewis_form_factor(s), 1e-9));
 }
 
 TEST_CASE("Bore holes follow the shaft, the fit and the ribs", "[Gears]")
@@ -298,7 +308,9 @@ TEST_CASE("Gearbox refuses what it can't build", "[Gearbox]")
     GearboxRequest req;
     req.ratio = 0.0;
     CHECK(design_gearbox(req).problem == GearboxProblem::BadRequest);
-    req.ratio          = 4.0;
-    req.shaft_diameter = 12.0; // no hub around a 12 mm shaft fits inside a 10-tooth module-1 pinion
+    // Two stages, so the second pinion sits on a middle shaft. A 12 mm shaft's hub (7.75 mm radius) does not fit
+    // inside the root of any module-1 pinion small enough to reach about 4.5:1 with at most 80 teeth.
+    req.ratio          = 20.0;
+    req.shaft_diameter = 12.0;
     CHECK(design_gearbox(req).problem == GearboxProblem::ShaftTooBigForPinion);
 }

@@ -107,8 +107,9 @@ std::vector<std::pair<int, int>> stage_candidates(double target, const GearboxRe
     });
     std::vector<std::pair<int, int>> out;
     for (const C &x : c) {
-        // Same ratio with more teeth is only a bigger gearbox.
-        const bool dup = std::any_of(out.begin(), out.end(), [&](auto &o) { return o.second * x.z1 == o.first * x.z2; });
+        // Same ratio with more teeth is only a bigger gearbox, unless the shafts must land on a grid: then the
+        // bigger pair may be the one whose centre distance fits a grid spacing.
+        const bool dup = req.grid <= 0 && std::any_of(out.begin(), out.end(), [&](auto &o) { return o.second * x.z1 == o.first * x.z2; });
         if (!dup)
             out.emplace_back(x.z1, x.z2);
         if (out.size() >= keep)
