@@ -1,4 +1,5 @@
 #include "NotificationManager.hpp"
+#include "Slyce/Theme.hpp" // Slyce
 
 #include "HintNotification.hpp"
 #include "SlicingProgressNotification.hpp"
@@ -202,6 +203,15 @@ NotificationManager::PopNotification::PopNotification(const NotificationData &n,
 	m_WindowBkgColor = ImVec4(1, 1, 1, 1);
     m_TextColor      = ImVec4(.2f, .2f, .2f, 1.0f);
     m_HyperTextColor = ImVec4(0, 0.588, 0.533, 1);
+    // Slyce: the mockup's meaning colours while the Slyce look is on: red errors, blue notices (no orange),
+    // neutral grey for the rest; links are white.
+    if (Slyce::Theme::active()) {
+        m_ErrorColor     = ImGuiWrapper::to_ImVec4(decode_color_to_float_array("#FF453A"));
+        m_WarnColor      = ImGuiWrapper::to_ImVec4(decode_color_to_float_array("#0A84FF"));
+        m_NormalColor    = ImVec4(0.43f, 0.43f, 0.45f, 1.f);
+        m_CurrentColor   = m_NormalColor;
+        m_HyperTextColor = ImVec4(1.f, 1.f, 1.f, 1.f);
+    }
 }
 
 // We cannot call plater()->get_current_canvas3D() from constructor, so we do it here
@@ -271,6 +281,11 @@ void NotificationManager::PopNotification::use_bbl_theme()
 	m_TextColor = m_is_dark ? ImVec4(224 / 255.f, 224 / 255.f, 224 / 255.f, 1.f) : ImVec4(.2f, .2f, .2f, 1.0f);
 	m_HyperTextColor = m_is_dark ? ImVec4(0, 0.588, 0.533, 1) : ImVec4(0, 0.588, 0.533, 1);
 	m_HyperTextColorHover = m_is_dark ? ImVec4(38.f / 255.f, 166.f / 255.f, 154.f / 255.f, 1) : ImVec4(0.f, 129.f / 255.f, 114.f / 255.f, 1); //#26A69A / #008172;
+	if (Slyce::Theme::active()) { // Slyce: graphite panel, white links
+		m_WindowBkgColor      = ImVec4(20 / 255.f, 20 / 255.f, 21 / 255.f, 1.f);
+		m_HyperTextColor      = ImVec4(1.f, 1.f, 1.f, 1.f);
+		m_HyperTextColorHover = ImVec4(0.8f, 0.8f, 0.8f, 1.f);
+	}
 
 	m_is_dark ? push_style_color(ImGuiCol_Border, {62 / 255.f, 62 / 255.f, 69 / 255.f, 1.f}, true, m_current_fade_opacity) : push_style_color(ImGuiCol_Border, m_CurrentColor, true, m_current_fade_opacity);
     push_style_color(ImGuiCol_WindowBg, m_WindowBkgColor, true, m_current_fade_opacity);

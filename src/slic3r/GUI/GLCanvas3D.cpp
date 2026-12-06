@@ -185,6 +185,7 @@
 #include "slic3r/GUI/PartPlate.hpp"
 #include "slic3r/GUI/SceneCache.hpp"
 #include "slic3r/Utils/NetworkAgent.hpp"
+#include "Slyce/Theme.hpp" // Slyce
 
 #ifdef __WXMSW__
 #if wxUSE_POPUPWIN
@@ -2360,6 +2361,8 @@ bool GLCanvas3D::init()
 }
 
 void GLCanvas3D::on_change_color_mode(bool is_dark, bool reinit) {
+    // Slyce: the Slyce look is dark only, so the canvas (toolbars, icons, ImGui) follows it while it is on.
+    is_dark = is_dark || Slyce::Theme::active();
     m_is_dark = is_dark;
     // Bed color
     m_bed.on_change_color_mode(is_dark);
@@ -7718,7 +7721,8 @@ static const float cameraProjection[16] = {1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.
 void GLCanvas3D::_render_3d_navigator()
 {
     if (!wxGetApp().show_3d_navigator()) {
-        m_canvas_toolbar_pos[0] = 0;
+        // Slyce: the camera buttons still step aside for the floating menu without the view cube.
+        m_canvas_toolbar_pos[0] = _is_slyce_menu_shown() ? m_slyce_menu.bottom_left_inset(ImGui::GetIO().DisplaySize.y) : 0;
         m_navigator_dragging = false;
         m_navigator_animating = false;
         return;
@@ -7756,7 +7760,9 @@ void GLCanvas3D::_render_3d_navigator()
     sc *= (float) dpi / (float) DPI_DEFAULT;
 #endif // WIN32
 
-    const float viewManipulateLeft = 0;
+    // Slyce: beside the floating menu when it is docked in the bottom-left corner, instead of over it.
+    const float slyce_inset        = _is_slyce_menu_shown() ? m_slyce_menu.bottom_left_inset(io.DisplaySize.y) : 0.f;
+    const float viewManipulateLeft = slyce_inset;
     const float viewManipulateTop  = io.DisplaySize.y;
     const float camDistance        = 8.f;
 
@@ -7774,7 +7780,7 @@ void GLCanvas3D::_render_3d_navigator()
     }
 
     const float size  = NAVIGATOR_SIZE * sc;
-    m_canvas_toolbar_pos[0] = size;
+    m_canvas_toolbar_pos[0] = slyce_inset + size;
     const auto result = ImGuizmo::ViewManipulate(cameraView, cameraProjection, ImGuizmo::OPERATION::ROTATE, ImGuizmo::MODE::WORLD, nullptr,
                                                  camDistance, ImVec2(viewManipulateLeft, viewManipulateTop - size), ImVec2(size, size),
                                                  0x00101010);
@@ -8360,7 +8366,7 @@ void GLCanvas3D::_update_slice_error_status()
 void GLCanvas3D::_switch_toolbars_icon_filename()
 {
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     background_data.left = 16;
     background_data.top = 16;
     background_data.right = 16;
@@ -8498,7 +8504,7 @@ bool GLCanvas3D::_init_main_toolbar()
         return true;
 
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     background_data.left = 16;
     background_data.top = 16;
     background_data.right = 16;
@@ -8743,7 +8749,7 @@ bool GLCanvas3D::_init_assemble_view_toolbar()
         return true;
 
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     background_data.left = 16;
     background_data.top = 16;
     background_data.right = 16;
@@ -8801,7 +8807,7 @@ bool GLCanvas3D::_init_separator_toolbar()
         return true;
 
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     // The separator sits between other toolbars, so it keeps square corners (no corner radius) and
     // samples only the square center of the texture.
     background_data.left = 16;
@@ -8853,7 +8859,7 @@ bool GLCanvas3D::_init_collapse_toolbar()
 
     // Its owner laid it out; the background needs the GL context.
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     background_data.left = 16;
     background_data.top = 16;
     background_data.right = 16;
@@ -9663,8 +9669,8 @@ bool GLCanvas3D::is_user_interacting() const
 
 bool GLCanvas3D::_is_slyce_menu_shown() const
 {
-    // Slyce: the floating menu belongs to the Prepare view only.
-    return m_canvas_type == ECanvasType::CanvasView3D && Slyce::FloatingMenu::enabled();
+    // Slyce: the floating menu is shown over the Prepare and Preview views.
+    return (m_canvas_type == ECanvasType::CanvasView3D || m_canvas_type == ECanvasType::CanvasPreview) && Slyce::FloatingMenu::enabled();
 }
 
 bool GLCanvas3D::_is_frame_skipping_enabled() const
