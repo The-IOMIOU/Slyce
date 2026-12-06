@@ -84,6 +84,8 @@ add_executable(${_TEST_NAME}_tests
     test_marchingsquares.cpp
     test_fill_auxetic.cpp
     test_bambu_lan.cpp
+    test_nonplanar_feasibility.cpp
+    test_nonplanar_collision.cpp
     test_lay_on_face.cpp
     test_model.cpp
     test_utils.cpp

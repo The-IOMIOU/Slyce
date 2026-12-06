@@ -387,6 +387,10 @@ set(lisbslic3r_sources
     MutablePriorityQueue.hpp
     NormalUtils.cpp
     NormalUtils.hpp
+    NonplanarCollision.cpp
+    NonplanarCollision.hpp
+    NonplanarFeasibility.cpp
+    NonplanarFeasibility.hpp
     NSVGUtils.cpp
     NSVGUtils.hpp
     ObjColorUtils.cpp

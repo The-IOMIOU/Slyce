@@ -173,3 +173,68 @@ toward allowing steeper slopes.
   dependent limit. The first test wedges are 5°, 10°, 15° and 20° instead of 15–60°. One caliper
   measurement of the sock width, or a photo with a ruler, would fix the absolute scale. The slope limits do
   not depend on it.
+
+### Step 2: slope feasibility analysis (2026-12-05, Duo 1)
+
+`src/libslic3r/NonplanarFeasibility.{hpp,cpp}` classify each facet of a mesh placed on the bed. There are no
+G-code or GUI changes yet.
+
+- **Head profile.** The head near the nozzle is a list of tiers. Each tier is one part's underside height
+  above the nozzle tip and its outline seen from above. The default is the X1/P1 stock sock measured
+  above: its bottom face 2.0 mm above the tip, ±5.3 mm along X and ±7.2 mm along Y, with a 0.5 mm margin.
+  It is modelled as a rectangle, which is conservative at the corners, where the real sock is bevelled.
+- **Limit per direction.** A surface of slope a rising along direction u clears a tier when
+  tan(a) × (the tier's farthest reach along u) ≤ height − margin. The followable limit is the lowest of
+  these over all tiers. For the stock sock that is 15.8° when rising along X, 11.8° along Y and 9.6° along
+  a diagonal, where the rectangle's corner reaches farthest.
+- **Classes.**
+  - **Not a top surface:** faces down or sideways, including walls.
+  - **Flat:** within 1° of horizontal.
+  - **Followable.**
+  - **Too steep.**
+
+  Each facet also gets its slope, its limit, and the stair-step width a planar layer leaves on it (layer
+  height / tan a). The UI can colour by any of them, and the summary gives the area of each class.
+- **Local check only.** It tests each facet's own plane. A curved or concave surface can still reach the
+  head within its footprint. The G-code collision sweep (step 4) stays the final check.
+- **Tests.** `tests/libslic3r/test_nonplanar_feasibility.cpp` covers:
+  - the limit along X, Y and the diagonal;
+  - wedges from 5° to 45°;
+  - a 14° wedge that is followable along X but not along Y;
+  - a cube;
+  - a sphere's cap against its steeper band;
+  - a margin that uses up the clearance.
+- **Next.** Show the map in the viewport (with Duo 2, who owns the GUI), add the cover and duct tiers once
+  measured, then step 3, the banded layers.
+
+### Step 4 brought forward: toolhead collision sweep (2026-12-05, Duo 1)
+
+The owner asked that nothing ever hits, so the final check came before the layer generator.
+`src/libslic3r/NonplanarCollision.{hpp,cpp}` replays the moves in order on a 0.2 mm height map of the
+plastic printed so far. That covers travels and wipes, and arcs, which the G-code processor has already
+split into straight moves. Every 0.1 mm along each move, before the move's own bead is laid, it requires:
+
+- under the nozzle's flat tip (radius 0.4 mm): no plastic more than 0.25 mm above the tip. More than that
+  means ploughing through printed plastic.
+- under each head tier: no plastic above (tier height − 0.5 mm margin). On a P1S there are two tiers:
+  - the measured silicone sock;
+  - the rest of the head as Bambu's presets describe it for printing by object: nothing below
+    `nozzle_height` (4.2 mm) within `extruder_clearance_radius` (68 mm). That circle is far larger than
+    the real head, so it errs on the safe side.
+
+The result lists the move, the point, the head part and the depth of each hit. A G-code with any hit is not
+to be sent. The guarantee covers the parts in the profile; measuring the cover and duct would make it less
+conservative, not more safe.
+
+It also fixes the band height. With the head body 3.7 mm above the tip (after the margin), each banded
+skin can rise at most about 3.7 mm above the planar body next to it, within the 68 mm circle.
+
+Tests (`test_nonplanar_collision.cpp`):
+- planar layers are clean;
+- a low move beside a 10 mm wall hits the sock at a 3 mm gap and the head body at 10 mm, and is clean
+  at 80 mm;
+- a nozzle crossing a printed bead is caught;
+- sloped layers are clean at 8° and 12° and refused at 22° and 30°, which matches the facet check's
+  15.8° along X. On steep slopes the nozzle's own flat tip also drags through the bead just uphill.
+
+Not yet wired into slicing or sending. That comes with the layer generator and the LAN agent.
