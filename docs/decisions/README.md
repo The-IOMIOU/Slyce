@@ -25,6 +25,7 @@ where that is the truth.
 | [0016](0016-filament-inventory.md) | Filament inventory: grams left per spool, subtract what each print used | Proposed |
 | [0017](0017-composable-presets.md) | Composable presets: quality-only layer presets, infill per filament, honeycomb default | Proposed |
 | [0018](0018-design-workspace-fusion-parity.md) | Design workspace laid out and keyed like Fusion, own icons and theme | Accepted; floating panels in Fusion's places |
+| [0023](0023-printable-gears.md) | Printable gears and gearboxes: ratio + centres, enclosure, torque estimate | Engine written on `duo1/gears`, not yet built or tested |
 
 ## Licence compatibility table
 

@@ -322,6 +322,10 @@ set(lisbslic3r_sources
     Geometry/Circle.hpp
     Geometry/ConvexHull.cpp
     Geometry/ConvexHull.hpp
+    Gearbox.cpp
+    Gearbox.hpp
+    Gears.cpp
+    Gears.hpp
     Geometry.cpp
     Geometry/Curves.hpp
     Geometry.hpp
