@@ -30,6 +30,7 @@ where that is the truth.
 | [0021](0021-cad-for-3d-printing.md) | CAD for printing: mesh tools, fits that print, snap-fits, checks | Proposed |
 | [0100](0100-ui-implementation.md) | UI: floating menu, animations and dot grid drawn in the GL canvas with ImGui; separate windows stay wx (Duo 2) | Proposed; prototype on `duo2/ui-prototype` |
 | [0022](0022-printer-accord.md) | Printer accord: a person approves every print start, upload-and-print and resume while automation can drive Slyce; printer tabs hidden from agents | Implemented on branch `duo1/printer-accord`, not yet tried |
+| [0023](0023-printable-gears.md) | Printable gears and gearboxes: ratio + centres, enclosure, torque estimate | Engine written on `duo1/gears`, not yet built or tested |
 
 ## Licence compatibility table
 

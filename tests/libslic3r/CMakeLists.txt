@@ -59,6 +59,7 @@ add_executable(${_TEST_NAME}_tests
     test_adaptive_infill_field.cpp
     test_geometry.cpp
     test_measure.cpp
+    test_gears.cpp
     test_kdtree.cpp
     test_lightning.cpp
     test_imex_arrange.cpp
