@@ -1095,11 +1095,15 @@ wxBoxSizer *PreferencesDialog::create_item_checkbox(wxString title, wxString too
             // Slyce: the floating menu stands in for the sidebar, so hide the sidebar while it is on.
             if (Plater* plater = wxGetApp().plater()) {
                 plater->collapse_sidebar(checkbox->GetValue());
+                // The canvases are dark while the Slyce look is on: reload their toolbars and colours.
+                wxPostEvent(plater, SimpleEvent(EVT_GLCANVAS_COLOR_MODE_CHANGED));
                 if (GLCanvas3D* canvas = plater->get_view3D_canvas3D()) {
                     canvas->set_as_dirty();
                     canvas->request_extra_frame();
                 }
             }
+            if (MainFrame* frame = wxGetApp().mainframe)
+                frame->slyce_apply_theme();
         }
         else if (param == "stealth_mode") {
             bool enabled = app_config->get_stealth_mode();

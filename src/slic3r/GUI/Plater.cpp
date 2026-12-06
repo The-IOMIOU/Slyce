@@ -307,6 +307,7 @@
 #include "DeviceCore/DevConfigUtil.h"
 #include "DeviceCore/DevDefs.h"
 #include "BBLTopbar.hpp"
+#include "Slyce/Theme.hpp" // Slyce
 
 namespace fs = boost::filesystem;
 using namespace nlohmann;
@@ -14823,7 +14824,7 @@ bool Plater::priv::init_collapse_toolbar()
         return true;
 
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     background_data.left = 16;
     background_data.top = 16;
     background_data.right = 16;

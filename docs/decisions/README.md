@@ -54,4 +54,6 @@ the metadata was ambiguous), November 2026.
 | arc-overhang (McCulloch, CNC Kitchen, PrusaSlicer integration) | GPL-3.0 | Yes | Reference |
 | MCP Python SDK | MIT | Yes | MCP server |
 | bambulabs_api, ha-bambulab | MIT | Yes | Protocol reference |
+| Inter 4.1 (rsms/inter), static TTF Regular/Medium/SemiBold/Bold | SIL OFL 1.1; "Inter" is a Reserved Font Name | Yes (fonts bundled unmodified, licence in `resources/fonts/Inter-OFL.txt`) | UI text while the Slyce look is on (Duo 2, [0100](0100-ui-implementation.md)) |
+| Space Grotesk (floriankarsten/space-grotesk, `master` branch 2026-12-06; latest release 2.0.0), static TTF Regular/Medium/Bold | SIL OFL 1.1, no Reserved Font Name | Yes (bundled unmodified, licence in `resources/fonts/SpaceGrotesk-OFL.txt`) | Headings while the Slyce look is on (Duo 2) |
 | OpenBambuAPI | GFDL-1.3 (documentation) | Docs only; we re-implement from it, we do not copy text into code | Protocol reference |

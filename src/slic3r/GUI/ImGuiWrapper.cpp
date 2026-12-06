@@ -70,6 +70,7 @@
 #include <nanosvg/nanosvg.h>
 #include <nanosvg/nanosvgrast.h>
 #include "OpenGLManager.hpp"
+#include "Slyce/Theme.hpp" // Slyce
 
 namespace Slic3r {
 namespace GUI {
@@ -2047,6 +2048,21 @@ bool ImGuiWrapper::push_bold_font() {
         return false;
     }
 }
+bool ImGuiWrapper::push_slyce_heading_font()
+{
+    ImFont* font = slyce_heading_font != nullptr ? slyce_heading_font : bold_font;
+    if (font == nullptr)
+        return false;
+    ImGui::PushFont(font);
+    return true;
+}
+bool ImGuiWrapper::pop_slyce_heading_font()
+{
+    if (slyce_heading_font == nullptr && bold_font == nullptr)
+        return false;
+    ImGui::PopFont();
+    return true;
+}
 bool ImGuiWrapper::pop_bold_font() {
     if (bold_font) {
         ImGui::PopFont();
@@ -3000,6 +3016,14 @@ void ImGuiWrapper::init_font(bool compress)
         font_name_bold = "Sarabun-SemiBold.ttf";
         needs_glyph_fallback = true;
     }
+    // Slyce: Inter for the canvas UI while the Slyce look is on, with the default font merged in behind it for
+    // the scripts Inter does not cover. Korean and Thai keep their own fonts.
+    const bool slyce_fonts = Slic3r::GUI::Slyce::Theme::active() && !needs_glyph_fallback;
+    if (slyce_fonts) {
+        font_name_regular    = "Inter-Regular.ttf";
+        font_name_bold       = "Inter-SemiBold.ttf";
+        needs_glyph_fallback = true;
+    }
     default_font = io.Fonts->AddFontFromFileTTF((Slic3r::resources_dir() + "/fonts/" + font_name_regular).c_str(), m_font_size, &cfg, ranges.Data);
     if (default_font == nullptr) {
         default_font = io.Fonts->AddFontDefault();
@@ -3027,6 +3051,12 @@ void ImGuiWrapper::init_font(bool compress)
         fallback_cfg.MergeMode = true;
         io.Fonts->AddFontFromFileTTF((Slic3r::resources_dir() + "/fonts/HarmonyOS_Sans_SC_Bold.ttf").c_str(), m_font_size, &fallback_cfg, ranges.Data);
     }
+
+    // Slyce: Space Grotesk for headings (Latin only, so no fallback is merged into it).
+    slyce_heading_font = nullptr;
+    if (slyce_fonts)
+        slyce_heading_font = io.Fonts->AddFontFromFileTTF((Slic3r::resources_dir() + "/fonts/SpaceGrotesk-Bold.ttf").c_str(),
+                                                          m_font_size * 1.2f, &cfg, io.Fonts->GetGlyphRangesDefault());
 
     if (m_glyph_ranges == ImGui::GetIO().Fonts->GetGlyphRangesThai()) {
         default_font->Scale *= 1.25f;

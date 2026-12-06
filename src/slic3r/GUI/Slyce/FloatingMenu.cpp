@@ -6,26 +6,31 @@
 #include <cmath>
 #include <cstdio>
 #include <iterator>
+#include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <imgui/imgui.h>
+#include <wx/string.h>
 
 #include "libslic3r/AppConfig.hpp"
 #include "libslic3r/Config.hpp"
 #include "libslic3r/PresetBundle.hpp"
 #include "libslic3r/format.hpp"
 #include "slic3r/GUI/GLCanvas3D.hpp"
+#include "slic3r/GUI/GUI.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
 #include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/ImGuiWrapper.hpp"
+#include "slic3r/GUI/MainFrame.hpp"
 
 namespace Slic3r { namespace GUI { namespace Slyce {
 
 namespace {
 
-// Palette of the approved mockups (docs/ui/mockups/Main.dc.html). Neutral graphite, no tint;
-// colour only for meaning. Moves into the theme table in the theme step.
+// Palette of the approved mockups (docs/ui/mockups/Main.dc.html). Neutral graphite, no tint, no accent;
+// colour only for meaning (filaments, red errors, blue notices). The wx side uses the same values (Theme.hpp).
 const ImU32 COL_PANEL        = IM_COL32(20, 20, 21, 240);   // rgba(20,20,21,.94)
 const ImU32 COL_PANEL_BORDER = IM_COL32(255, 255, 255, 20); // rgba(255,255,255,.08)
 const ImU32 COL_SECTION      = IM_COL32(25, 25, 26, 255);   // #19191A
@@ -34,19 +39,22 @@ const ImU32 COL_TEXT_SOFT    = IM_COL32(161, 161, 166, 255);// #A1A1A6
 const ImU32 COL_TEXT_MUTED   = IM_COL32(110, 110, 115, 255);// #6E6E73
 const ImU32 COL_DASH         = IM_COL32(74, 74, 78, 255);   // #4A4A4E
 const ImU32 COL_OUTLINE      = IM_COL32(44, 44, 46, 255);   // #2C2C2E
+const ImU32 COL_HOVER        = IM_COL32(35, 35, 37, 255);   // #232325
+const ImU32 COL_SELECTED     = IM_COL32(44, 44, 46, 255);   // #2C2C2E
 
 ImVec4 to_vec4(ImU32 c) { return ImGui::ColorConvertU32ToFloat4(c); }
 
 // Timings and sizes from the mockup, in seconds and DIP.
-constexpr double HOLD_TIME    = 0.65;
-constexpr double CUT_TIME     = 0.42; // shake length; the split panel appears after it
-constexpr double BLADE_TIME   = 0.38;
-constexpr double SLIDE_TIME   = 0.35;
-constexpr double DOCK_TIME    = 0.25;
-constexpr float  MARGIN       = 16.f;
-constexpr float  PANEL_WIDTH  = 340.f;
-constexpr float  ROUNDING     = 20.f;
-constexpr float  SLIDE_FROM   = 160.f;
+constexpr double HOLD_TIME   = 0.65;
+constexpr double CUT_TIME    = 0.42; // shake length; the second panel appears after it
+constexpr double BLADE_TIME  = 0.38;
+constexpr double SLIDE_TIME  = 0.35; // the second panel coming out from behind the first
+constexpr double SNAP_TIME   = 0.25; // a dropped panel gliding to its dock
+constexpr float  MARGIN      = 16.f;
+constexpr float  GAP         = 12.f; // between two panels side by side
+constexpr float  PANEL_WIDTH = 340.f;
+constexpr float  ROUNDING    = 20.f;
+constexpr float  SNAP_ZONE   = 56.f; // a panel dropped this close to the left or right edge docks there
 
 // Wall-clock seconds. ImGui::GetTime() is not used: Orca caps ImGui's DeltaTime at 1/60 s per frame
 // (ImGuiWrapper::new_frame), so on a canvas drawing fewer than 60 frames a second ImGui's clock runs slow
@@ -75,123 +83,6 @@ void shake_at(float t, float& x, float& y)
         }
     }
 }
-
-} // namespace
-
-bool FloatingMenu::enabled()
-{
-    return wxGetApp().app_config != nullptr && wxGetApp().app_config->get_bool(CONFIG_KEY);
-}
-
-void FloatingMenu::update_timeline(double now)
-{
-    m_animating = false;
-    m_shake_x = m_shake_y = 0.f;
-
-    if (m_hold_start >= 0.0) {
-        m_hold_progress = float(std::min(1.0, (now - m_hold_start) / HOLD_TIME));
-        m_animating = true;
-        if (m_hold_progress >= 1.f) {
-            m_hold_start    = -1.0;
-            m_hold_progress = 0.f;
-            m_phase         = Phase::Cutting;
-            m_phase_start   = now;
-        }
-    } else
-        m_hold_progress = 0.f;
-
-    if (m_phase == Phase::Cutting) {
-        const double t = now - m_phase_start;
-        shake_at(float(t / CUT_TIME), m_shake_x, m_shake_y);
-        m_animating = true;
-        if (t >= CUT_TIME) {
-            m_phase       = Phase::Split;
-            m_phase_start = now;
-        }
-    }
-    if (m_phase == Phase::Split && now - m_phase_start < SLIDE_TIME)
-        m_animating = true;
-    if (m_dock_anim_start >= 0.0) {
-        if (now - m_dock_anim_start < DOCK_TIME)
-            m_animating = true;
-        else
-            m_dock_anim_start = -1.0;
-    }
-}
-
-FloatingMenu::PanelRect FloatingMenu::panel_rect(Side side, float canvas_w, float canvas_h, float scale) const
-{
-    const float m = MARGIN * scale;
-    const float w = std::min(PANEL_WIDTH * scale, std::max(0.f, canvas_w * 0.5f - 2.f * m));
-    const float x = side == Side::Left ? m : canvas_w - m - w;
-    return { x, m, w, std::max(0.f, canvas_h - 2.f * m) };
-}
-
-void FloatingMenu::draw_panel_chrome(const PanelRect& r, float scale) const
-{
-    ImDrawList*  dl = ImGui::GetBackgroundDrawList();
-    const ImVec2 a(r.x, r.y), b(r.x + r.w, r.y + r.h);
-    // Soft shadow: a few widening, fading rounded rects stand in for the CSS box-shadow.
-    for (int i = 4; i >= 1; --i) {
-        const float g = float(i) * 6.f * scale;
-        dl->AddRectFilled(ImVec2(a.x - g, a.y - g + 12.f * scale), ImVec2(b.x + g, b.y + g + 12.f * scale),
-                          IM_COL32(0, 0, 0, 22), (ROUNDING + g / scale) * scale);
-    }
-    dl->AddRectFilled(a, b, COL_PANEL, ROUNDING * scale);
-    dl->AddRect(a, b, COL_PANEL_BORDER, ROUNDING * scale, 0, std::max(1.f, scale));
-}
-
-bool FloatingMenu::draw_grip(const char* id, const PanelRect& r, float scale, bool split)
-{
-    const ImVec2 size(200.f * scale, 24.f * scale);
-    const ImVec2 pos(r.x + (r.w - size.x) * 0.5f, r.y);
-    ImGui::SetCursorScreenPos(pos);
-    // The button's own result (press and release over it) is what "join" uses: IsItemClicked() tests the
-    // press alone, which the canvas can deliver in the same frame as the release and then misses.
-    const bool clicked = ImGui::InvisibleButton(id, size);
-    const bool hovered = ImGui::IsItemHovered();
-
-    if (!split) {
-        if (ImGui::IsItemActivated())
-            m_hold_start = now_seconds();
-        if (!ImGui::IsItemActive() && m_hold_start >= 0.0)
-            m_hold_start = -1.0; // released early: cancel, as the mockup's onMouseUp/onMouseLeave do
-    }
-
-    // TRN Hint on the top edge of the floating menu. Holding it splits the menu into two panels.
-    const std::string text = split ? _u8L("join") : (m_hold_start >= 0.0 ? _u8L("keep holding") : _u8L("hold to split"));
-    ImDrawList*       dl   = ImGui::GetWindowDrawList();
-    const ImVec2      ts   = ImGui::CalcTextSize(text.c_str());
-    const ImU32       col  = hovered || m_hold_start >= 0.0 ? COL_TEXT : COL_TEXT_MUTED;
-    const float       cy   = pos.y + size.y * 0.5f;
-    const float       cx   = pos.x + size.x * 0.5f;
-    dl->AddText(ImVec2(cx - ts.x * 0.5f, cy - ts.y * 0.5f), col, text.c_str());
-
-    if (!split) {
-        // Two dashed lines either side of the hint; they fill white from the outside in while held.
-        const float len = 36.f * scale, gap = 8.f * scale;
-        for (int s = -1; s <= 1; s += 2) {
-            const float x0 = s < 0 ? cx - ts.x * 0.5f - gap - len : cx + ts.x * 0.5f + gap;
-            for (float x = x0; x < x0 + len; x += 4.f * scale)
-                dl->AddLine(ImVec2(x, cy), ImVec2(std::min(x + 2.f * scale, x0 + len), cy), COL_DASH, std::max(1.f, scale));
-            if (m_hold_progress > 0.f) {
-                const float fill = len * m_hold_progress;
-                const float fx0  = s < 0 ? x0 : x0 + len - fill;
-                dl->AddLine(ImVec2(fx0, cy), ImVec2(fx0 + fill, cy), IM_COL32(255, 255, 255, 255), std::max(1.f, scale));
-            }
-        }
-    }
-    return clicked;
-}
-
-void FloatingMenu::draw_section_label(const std::string& text) const
-{
-    ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(COL_TEXT_MUTED));
-    ImGui::TextUnformatted(text.c_str());
-    ImGui::PopStyleColor();
-}
-
-namespace {
 
 // A rounded section card spanning the window's content width; content is drawn by `body`.
 template<class F> void section(float scale, F&& body)
@@ -239,27 +130,347 @@ ImU32 filament_colour(size_t idx)
     return COL_TEXT_SOFT;
 }
 
+// A flat button: transparent, or filled when `selected`. Returns true when clicked.
+bool flat_button(const std::string& label, bool selected, float scale)
+{
+    ImGui::PushStyleColor(ImGuiCol_Button, selected ? to_vec4(COL_SELECTED) : ImVec4(0.f, 0.f, 0.f, 0.f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, to_vec4(selected ? COL_SELECTED : COL_HOVER));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, to_vec4(COL_SELECTED));
+    ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(selected ? COL_TEXT : COL_TEXT_SOFT));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8.f * scale, 5.f * scale));
+    const bool clicked = ImGui::Button(label.c_str());
+    ImGui::PopStyleVar(2);
+    ImGui::PopStyleColor(4);
+    return clicked;
+}
+
+// Runs `f` on the main thread after the current frame: window work never runs inside a render pass.
+template<class F> void after_frame(F&& f) { wxGetApp().CallAfter(std::forward<F>(f)); }
+
+void select_tab(const wxString& id)
+{
+    after_frame([id] {
+        if (MainFrame* frame = wxGetApp().mainframe)
+            frame->request_select_tab(id);
+    });
+}
+
 } // namespace
 
-void FloatingMenu::draw_whole_contents(float scale)
+bool FloatingMenu::enabled()
 {
+    return wxGetApp().app_config != nullptr && wxGetApp().app_config->get_bool(CONFIG_KEY);
+}
+
+FloatingMenu& FloatingMenu::instance()
+{
+    static FloatingMenu menu;
+    return menu;
+}
+
+// Layout string: "<dock0> <x0> <y0> <split> <dock1> <x1> <y1>", docks as 0 left, 1 right, 2 free,
+// positions in DIP. A missing or malformed value keeps the default (one panel docked left).
+void FloatingMenu::load_layout()
+{
+    m_loaded = true;
+    if (wxGetApp().app_config == nullptr)
+        return;
+    std::istringstream in(wxGetApp().app_config->get(LAYOUT_KEY));
+    int   d0 = 0, split = 0, d1 = 2;
+    float x0 = 0.f, y0 = 0.f, x1 = 0.f, y1 = 0.f;
+    if (!(in >> d0 >> x0 >> y0 >> split >> d1 >> x1 >> y1))
+        return;
+    auto dock = [](int d) { return d == 1 ? Dock::Right : d == 2 ? Dock::Free : Dock::Left; };
+    m_panels[0] = Panel{ dock(d0), x0, y0 };
+    m_panels[1] = Panel{ dock(d1), x1, y1, 0.f, 1.0 };
+    m_phase     = split != 0 ? Phase::Split : Phase::Whole;
+}
+
+void FloatingMenu::save_layout() const
+{
+    if (wxGetApp().app_config == nullptr)
+        return;
+    auto d = [](Dock dock) { return dock == Dock::Right ? 1 : dock == Dock::Free ? 2 : 0; };
+    std::ostringstream out;
+    out << d(m_panels[0].dock) << ' ' << m_panels[0].fx << ' ' << m_panels[0].fy << ' ' << (m_phase == Phase::Split ? 1 : 0)
+        << ' ' << d(m_panels[1].dock) << ' ' << m_panels[1].fx << ' ' << m_panels[1].fy;
+    wxGetApp().app_config->set(LAYOUT_KEY, out.str());
+}
+
+void FloatingMenu::update_timeline(double now)
+{
+    m_animating = false;
+    m_shake_x = m_shake_y = 0.f;
+
+    if (m_hold_start >= 0.0) {
+        m_hold_progress = float(std::min(1.0, (now - m_hold_start) / HOLD_TIME));
+        m_animating     = true;
+        if (m_hold_progress >= 1.f) {
+            m_hold_start    = -1.0;
+            m_hold_progress = 0.f;
+            m_phase         = Phase::Cutting;
+            m_phase_start   = now;
+        }
+    } else
+        m_hold_progress = 0.f;
+
+    if (m_phase == Phase::Cutting) {
+        const double t = now - m_phase_start;
+        shake_at(float(t / CUT_TIME), m_shake_x, m_shake_y);
+        m_animating = true;
+        if (t >= CUT_TIME) {
+            m_phase       = Phase::Split;
+            m_phase_start = now;
+        }
+    }
+    for (Panel& p : m_panels) {
+        if (p.anim_start < 0.0)
+            continue;
+        const double length = &p == &m_panels[1] && m_phase == Phase::Split && now - m_phase_start < SLIDE_TIME ? SLIDE_TIME : SNAP_TIME;
+        if (now - p.anim_start < length)
+            m_animating = true;
+        else
+            p.anim_start = -1.0;
+    }
+}
+
+FloatingMenu::Rect FloatingMenu::target_rect(int idx, float cw, float ch, float scale) const
+{
+    const Panel& p = m_panels[idx];
+    const float  m = MARGIN * scale;
+    const float  w = std::min(PANEL_WIDTH * scale, std::max(0.f, cw * 0.5f - 2.f * m));
+    const float  full_h = std::max(0.f, ch - 2.f * m);
+
+    if (p.dock != Dock::Free) {
+        // Two panels docked on one side sit next to each other; the one docked first keeps the edge.
+        const Panel& other = m_panels[1 - idx];
+        const bool   inner = m_phase == Phase::Split && other.dock == p.dock && other.docked_at < p.docked_at;
+        const float  shift = inner ? w + GAP * scale : 0.f;
+        const float  x     = p.dock == Dock::Left ? m + shift : cw - m - w - shift;
+        return { x, m, w, full_h };
+    }
+    const float h = p.content_h > 0.f ? std::min(p.content_h, full_h) : full_h;
+    const float x = std::clamp(p.fx * scale, m, std::max(m, cw - m - w));
+    const float y = std::clamp(p.fy * scale, m, std::max(m, ch - m - h));
+    return { x, y, w, h };
+}
+
+FloatingMenu::Rect FloatingMenu::current_rect(int idx, float cw, float ch, float scale, double now) const
+{
+    const Rect   to = target_rect(idx, cw, ch, scale);
+    const Panel& p  = m_panels[idx];
+    if (p.anim_start < 0.0)
+        return to;
+    const double length = idx == 1 && m_phase == Phase::Split && now - m_phase_start < SLIDE_TIME ? SLIDE_TIME : SNAP_TIME;
+    const float  t      = ease_out_cubic(float((now - p.anim_start) / length));
+    const Rect&  a      = p.anim_from;
+    return { a.x + (to.x - a.x) * t, a.y + (to.y - a.y) * t, a.w + (to.w - a.w) * t, a.h + (to.h - a.h) * t };
+}
+
+void FloatingMenu::snap(int idx, const Rect& dropped, float cw, float scale, double now)
+{
+    Panel& p = m_panels[idx];
+    if (dropped.x <= SNAP_ZONE * scale)
+        p.dock = Dock::Left;
+    else if (dropped.x + dropped.w >= cw - SNAP_ZONE * scale)
+        p.dock = Dock::Right;
+    else
+        return; // stays free where it was dropped
+    p.docked_at  = now;
+    p.anim_from  = dropped;
+    p.anim_start = now;
+}
+
+void FloatingMenu::begin_panel(const char* name, const Rect& r, float scale)
+{
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                                   ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollWithMouse |
+                                   ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoFocusOnAppearing;
+    ImGui::SetNextWindowPos(ImVec2(r.x, r.y), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(r.w, r.h), ImGuiCond_Always);
+    ImGui::Begin(name, nullptr, flags);
+
+    // The chrome goes into the window's own draw list, so of two overlapping panels the one in front hides
+    // the other one completely. The soft shadow reaches past the window, hence the full-screen clip.
+    ImDrawList*  dl = ImGui::GetWindowDrawList();
+    const ImVec2 a(r.x, r.y), b(r.x + r.w, r.y + r.h);
+    dl->PushClipRectFullScreen();
+    for (int i = 4; i >= 1; --i) {
+        const float g = float(i) * 6.f * scale;
+        dl->AddRectFilled(ImVec2(a.x - g, a.y - g + 12.f * scale), ImVec2(b.x + g, b.y + g + 12.f * scale),
+                          IM_COL32(0, 0, 0, 22), (ROUNDING + g / scale) * scale);
+    }
+    dl->AddRectFilled(a, b, COL_PANEL, ROUNDING * scale);
+    dl->AddRect(a, b, COL_PANEL_BORDER, ROUNDING * scale, 0, std::max(1.f, scale));
+    dl->PopClipRect();
+}
+
+bool FloatingMenu::draw_grip(const char* id, const Rect& r, float scale, bool split)
+{
+    const ImVec2 size(200.f * scale, 24.f * scale);
+    const ImVec2 pos(r.x + (r.w - size.x) * 0.5f, r.y);
+    ImGui::SetCursorScreenPos(pos);
+    // The button's own result (press and release over it) is what "join" uses: IsItemClicked() tests the
+    // press alone, which the canvas can deliver in the same frame as the release and then misses.
+    const bool clicked = ImGui::InvisibleButton(id, size);
+    const bool hovered = ImGui::IsItemHovered();
+
+    if (!split) {
+        if (ImGui::IsItemActivated())
+            m_hold_start = now_seconds();
+        if (!ImGui::IsItemActive() && m_hold_start >= 0.0)
+            m_hold_start = -1.0; // released early: cancel, as the mockup's onMouseUp/onMouseLeave do
+    }
+
+    // TRN Hint on the top edge of the floating menu. Holding it splits the menu into two panels.
+    const std::string text = split ? _u8L("join") : (m_hold_start >= 0.0 ? _u8L("keep holding") : _u8L("hold to split"));
+    ImDrawList*       dl   = ImGui::GetWindowDrawList();
+    const ImVec2      ts   = ImGui::CalcTextSize(text.c_str());
+    const ImU32       col  = hovered || m_hold_start >= 0.0 ? COL_TEXT : COL_TEXT_MUTED;
+    const float       cy   = pos.y + size.y * 0.5f;
+    const float       cx   = pos.x + size.x * 0.5f;
+    dl->AddText(ImVec2(cx - ts.x * 0.5f, cy - ts.y * 0.5f), col, text.c_str());
+
+    if (!split) {
+        // Two dashed lines either side of the hint; they fill white from the outside in while held.
+        const float len = 36.f * scale, gap = 8.f * scale;
+        for (int s = -1; s <= 1; s += 2) {
+            const float x0 = s < 0 ? cx - ts.x * 0.5f - gap - len : cx + ts.x * 0.5f + gap;
+            for (float x = x0; x < x0 + len; x += 4.f * scale)
+                dl->AddLine(ImVec2(x, cy), ImVec2(std::min(x + 2.f * scale, x0 + len), cy), COL_DASH, std::max(1.f, scale));
+            if (m_hold_progress > 0.f) {
+                const float fill = len * m_hold_progress;
+                const float fx0  = s < 0 ? x0 : x0 + len - fill;
+                dl->AddLine(ImVec2(fx0, cy), ImVec2(fx0 + fill, cy), IM_COL32(255, 255, 255, 255), std::max(1.f, scale));
+            }
+        }
+    }
+    return clicked;
+}
+
+void FloatingMenu::draw_header(int idx, const Rect& r, float cw, float ch, float scale, double now)
+{
+    Panel&        p     = m_panels[idx];
     ImGuiWrapper& imgui = *wxGetApp().imgui();
 
-    imgui.push_bold_font();
-    ImGui::TextUnformatted("Slyce");
-    imgui.pop_bold_font();
+    // The dock button sends the panel to the other side of the canvas from where its centre is.
+    const bool        on_left = r.x + r.w * 0.5f < cw * 0.5f;
+    const std::string dock    = on_left ? _u8L("Dock right") : _u8L("Dock left");
+    const ImVec2      ds      = ImGui::CalcTextSize(dock.c_str());
+    const float       dock_w  = ds.x + 2.f * ImGui::GetStyle().FramePadding.x;
+    const float       line_h  = ImGui::GetFrameHeight();
+    const ImVec2      start   = ImGui::GetCursorScreenPos();
+    const float       avail   = ImGui::GetContentRegionAvail().x;
 
-    // Dock toggle, right-aligned on the title row.
-    const std::string dock = m_side == Side::Left ? _u8L("Dock right") : _u8L("Dock left");
-    const ImVec2      ds   = ImGui::CalcTextSize(dock.c_str());
-    ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - ds.x - 2.f * ImGui::GetStyle().FramePadding.x);
-    if (ImGui::Button(dock.c_str())) {
-        m_dock_anim_start = now_seconds();
-        m_dock_from_x     = ImGui::GetWindowPos().x;
-        m_side            = m_side == Side::Left ? Side::Right : Side::Left;
+    // Everything on the title row but the dock button is the drag handle.
+    ImGui::InvisibleButton(idx == 0 ? "##slyce_drag_main" : "##slyce_drag_second", ImVec2(std::max(1.f, avail - dock_w - 8.f * scale), line_h));
+    const ImGuiIO& io = ImGui::GetIO();
+    if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 3.f)) {
+        if (m_dragging != idx) {
+            // Leaving a dock: keep the panel under the cursor, then let it settle to its free height.
+            m_dragging   = idx;
+            p.anim_from  = r;
+            p.anim_start = now;
+            p.dock       = Dock::Free;
+            p.fx         = r.x / scale;
+            p.fy         = r.y / scale;
+        }
+        p.fx += io.MouseDelta.x / scale;
+        p.fy += io.MouseDelta.y / scale;
+        m_animating = true;
     }
-    ImGui::Dummy(ImVec2(0.f, 6.f * scale));
+    if (m_dragging == idx && !ImGui::IsItemActive()) {
+        m_dragging = -1;
+        snap(idx, target_rect(idx, cw, ch, scale), cw, scale, now);
+        save_layout();
+    }
+    if (ImGui::IsItemHovered() || m_dragging == idx)
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
 
+    const std::string title = idx == 0 ? std::string("Slyce") :
+                                         // TRN Title of the second panel after the floating menu is split. %1% is the plate number.
+                                         Slic3r::format(_u8L("Plate %1%"), 1);
+    imgui.push_slyce_heading_font();
+    ImGui::GetWindowDrawList()->AddText(ImVec2(start.x, start.y + (line_h - ImGui::GetTextLineHeight()) * 0.5f), COL_TEXT, title.c_str());
+    imgui.pop_slyce_heading_font();
+
+    ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - dock_w);
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.f, 0.f, 0.f, 0.f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, to_vec4(COL_HOVER));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, to_vec4(COL_SELECTED));
+    if (ImGui::Button((dock + (idx == 0 ? "##dock_main" : "##dock_second")).c_str())) {
+        p.anim_from  = r;
+        p.anim_start = now;
+        p.dock       = on_left ? Dock::Right : Dock::Left;
+        p.docked_at  = now;
+        save_layout();
+    }
+    ImGui::PopStyleColor(3);
+    ImGui::Dummy(ImVec2(0.f, 6.f * scale));
+}
+
+void FloatingMenu::draw_tabs(float scale)
+{
+    MainFrame* frame = wxGetApp().mainframe;
+    if (frame == nullptr)
+        return;
+    const wxString current = frame->slyce_current_tab();
+
+    struct Tab { const char* id; std::string label; };
+    std::vector<Tab> main_tabs, more_tabs;
+#ifdef SLIC3R_CAD
+    main_tabs.push_back({ TAB_ID_DESIGN, _u8L("Design") });
+#endif
+    main_tabs.push_back({ TAB_ID_PREPARE, _u8L("Prepare") });
+    main_tabs.push_back({ TAB_ID_PREVIEW, _u8L("Preview") });
+    main_tabs.push_back({ TAB_ID_MONITOR, _u8L("Device") });
+    more_tabs.push_back({ TAB_ID_HOME, _u8L("Home") });
+    more_tabs.push_back({ TAB_ID_PROJECT, _u8L("Project") });
+    more_tabs.push_back({ TAB_ID_CALIBRATION, _u8L("Calibration") });
+    more_tabs.push_back({ TAB_ID_MULTI_DEVICE, _u8L("Multi-device") });
+
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.f * scale, 4.f * scale));
+    bool first = true;
+    for (const Tab& tab : main_tabs) {
+        if (!frame->slyce_has_tab(tab.id))
+            continue;
+        if (!first)
+            ImGui::SameLine();
+        first = false;
+        if (flat_button(tab.label + "##tab_" + tab.id, current == tab.id, scale) && current != tab.id)
+            select_tab(tab.id);
+    }
+    bool more_selected = false;
+    for (const Tab& tab : more_tabs)
+        more_selected |= current == tab.id;
+    ImGui::SameLine();
+    if (flat_button("...##slyce_more_tabs", more_selected, scale))
+        ImGui::OpenPopup("##slyce_more_popup");
+    ImGui::PopStyleVar();
+
+    ImGui::PushStyleColor(ImGuiCol_PopupBg, to_vec4(COL_SECTION));
+    ImGui::PushStyleColor(ImGuiCol_Header, to_vec4(COL_SELECTED));
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, to_vec4(COL_HOVER));
+    if (ImGui::BeginPopup("##slyce_more_popup")) {
+        for (const Tab& tab : more_tabs)
+            if (frame->slyce_has_tab(tab.id) && ImGui::Selectable(tab.label.c_str(), current == tab.id))
+                select_tab(tab.id);
+        ImGui::EndPopup();
+    }
+    ImGui::PopStyleColor(3);
+    ImGui::Dummy(ImVec2(0.f, 6.f * scale));
+}
+
+void FloatingMenu::draw_section_label(const std::string& text) const
+{
+    ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(COL_TEXT_MUTED));
+    ImGui::TextUnformatted(text.c_str());
+    ImGui::PopStyleColor();
+}
+
+void FloatingMenu::draw_main_contents(float scale)
+{
     section(scale, [&](float) {
         draw_section_label(_u8L("Printer"));
         std::string printer;
@@ -285,25 +496,10 @@ void FloatingMenu::draw_whole_contents(float scale)
             ImGui::PopStyleColor();
         }
     });
-
-    section(scale, [&](float) {
-        draw_section_label(_u8L("Prototype"));
-        ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(COL_TEXT_SOFT));
-        ImGui::PushTextWrapPos(0.f);
-        ImGui::TextUnformatted(_u8L("This floating menu is a prototype. Print styles, process toggles and Slice move here in the Prepare step.").c_str());
-        ImGui::PopTextWrapPos();
-        ImGui::PopStyleColor();
-    });
 }
 
 void FloatingMenu::draw_secondary_contents(float scale)
 {
-    ImGuiWrapper& imgui = *wxGetApp().imgui();
-    imgui.push_bold_font();
-    // TRN Title of the second panel after the floating menu is split. %1% is the plate number.
-    ImGui::TextUnformatted(Slic3r::format(_u8L("Plate %1%"), 1).c_str());
-    imgui.pop_bold_font();
-    ImGui::Dummy(ImVec2(0.f, 6.f * scale));
     section(scale, [&](float) {
         draw_section_label(_u8L("Estimate"));
         ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(COL_TEXT_MUTED));
@@ -312,9 +508,54 @@ void FloatingMenu::draw_secondary_contents(float scale)
     });
 }
 
+void FloatingMenu::draw_slice_row(const Rect& r, float scale, bool at_bottom)
+{
+    MainFrame* frame = wxGetApp().mainframe;
+    if (frame == nullptr)
+        return;
+    const float btn_h = 44.f * scale;
+    const float gap   = 8.f * scale;
+    const float pad   = ImGui::GetStyle().WindowPadding.x;
+    if (at_bottom)
+        ImGui::SetCursorScreenPos(ImVec2(r.x + pad, r.y + r.h - pad - btn_h));
+    const float avail   = r.w - 2.f * pad;
+    const float print_w = std::round(avail * 0.42f);
+
+    const bool        can_slice = frame->slyce_can_slice();
+    const bool        can_print = frame->slyce_can_print();
+    const std::string print     = into_u8(frame->slyce_print_label());
+
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 12.f * scale);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.f);
+    // Slice: the one white control of the menu. ImGui 1.83 has no disabled state, so it is drawn dimmed.
+    ImGui::PushStyleColor(ImGuiCol_Button, can_slice ? ImVec4(1.f, 1.f, 1.f, 1.f) : to_vec4(COL_OUTLINE));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, can_slice ? ImVec4(.88f, .88f, .88f, 1.f) : to_vec4(COL_OUTLINE));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, can_slice ? ImVec4(.78f, .78f, .78f, 1.f) : to_vec4(COL_OUTLINE));
+    ImGui::PushStyleColor(ImGuiCol_Text, can_slice ? ImVec4(0.04f, 0.04f, 0.04f, 1.f) : to_vec4(COL_TEXT_MUTED));
+    if (ImGui::Button((_u8L("Slice plate") + "##slyce_slice").c_str(), ImVec2(avail - print_w - gap, btn_h)) && can_slice)
+        after_frame([] { if (MainFrame* f = wxGetApp().mainframe) f->slyce_slice(); });
+    ImGui::PopStyleColor(4);
+
+    ImGui::SameLine(0.f, gap);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, std::max(1.f, scale));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.f, 0.f, 0.f, 0.f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, to_vec4(can_print ? COL_HOVER : IM_COL32(0, 0, 0, 0)));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, to_vec4(can_print ? COL_SELECTED : IM_COL32(0, 0, 0, 0)));
+    ImGui::PushStyleColor(ImGuiCol_Border, to_vec4(COL_OUTLINE));
+    ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(can_print ? COL_TEXT : COL_TEXT_MUTED));
+    if (ImGui::Button((print + "##slyce_print").c_str(), ImVec2(print_w, btn_h)) && can_print)
+        after_frame([] { if (MainFrame* f = wxGetApp().mainframe) f->slyce_print(); });
+    ImGui::PopStyleColor(5);
+    ImGui::PopStyleVar(3);
+}
+
 void FloatingMenu::render(GLCanvas3D& canvas)
 {
+    if (!m_loaded)
+        load_layout();
+
     const double now = now_seconds();
+    const Phase  before = m_phase;
     update_timeline(now);
 
     const Size  cnv   = canvas.get_canvas_size();
@@ -323,70 +564,73 @@ void FloatingMenu::render(GLCanvas3D& canvas)
     // ImGui works in physical pixels; the mockup's sizes are DIP at a 15 px body font.
     const float scale = wxGetApp().imgui()->get_font_size() / 15.f;
 
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
-                                   ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollWithMouse |
-                                   ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoFocusOnAppearing;
+    if (before == Phase::Cutting && m_phase == Phase::Split) {
+        // The second panel comes out from behind the first and settles beside it, on the side with more room.
+        const Rect r0    = target_rect(0, cw, ch, scale);
+        Panel&     p1    = m_panels[1];
+        const bool right = r0.x + r0.w * 0.5f < cw * 0.5f;
+        p1.dock       = Dock::Free;
+        p1.content_h  = 0.f;
+        p1.fx         = (right ? r0.x + r0.w + GAP * scale : r0.x - GAP * scale - r0.w) / scale;
+        p1.fy         = r0.y / scale;
+        p1.anim_from  = r0;
+        p1.anim_start = now;
+        save_layout();
+    }
 
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.f * scale, 36.f * scale));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.f * scale, 30.f * scale));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 8.f * scale);
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, std::max(1.f, scale));
     ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(COL_TEXT));
     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.f, 0.f, 0.f, 0.f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, to_vec4(IM_COL32(42, 42, 44, 255)));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, to_vec4(IM_COL32(58, 58, 60, 255)));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, to_vec4(COL_HOVER));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, to_vec4(COL_SELECTED));
     ImGui::PushStyleColor(ImGuiCol_Border, to_vec4(COL_OUTLINE));
 
-    auto place = [&](const char* name, PanelRect r) {
-        r.x += m_shake_x * scale;
-        r.y += m_shake_y * scale;
-        ImGui::SetNextWindowPos(ImVec2(r.x, r.y), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(r.w, r.h), ImGuiCond_Always);
-        draw_panel_chrome(r, scale);
-        ImGui::Begin(name, nullptr, flags);
-        return r;
-    };
-
-    PanelRect main_r = panel_rect(m_side, cw, ch, scale);
-    if (m_dock_anim_start >= 0.0) {
-        const float t = ease_out_cubic(float((now - m_dock_anim_start) / DOCK_TIME));
-        main_r.x      = m_dock_from_x + (main_r.x - m_dock_from_x) * t;
-    }
-
     const bool split = m_phase == Phase::Split;
-    main_r           = place("##slyce_menu_main", main_r);
-    const ImVec2 cursor = ImGui::GetCursorScreenPos();
-    if (draw_grip("##slyce_grip_main", main_r, scale, split) && split)
-        m_phase = Phase::Whole;
-    ImGui::SetCursorScreenPos(cursor);
-    draw_whole_contents(scale);
+    // The screen shake moves the panels with the scene.
+    auto shaken = [&](Rect r) { r.x += m_shake_x * scale; r.y += m_shake_y * scale; return r; };
 
-    if (m_phase == Phase::Cutting) {
-        // The blade: a glowing white line down the middle, growing over 70% of its time, then fading.
-        const float t     = float((now - m_phase_start) / BLADE_TIME);
-        const float grow  = std::min(1.f, t / 0.7f);
-        const float alpha = t <= 0.7f ? 1.f : std::max(0.f, 1.f - (t - 0.7f) / 0.3f);
-        const float x     = main_r.x + main_r.w * 0.5f;
-        ImDrawList* dl    = ImGui::GetForegroundDrawList();
-        const ImVec2 a(x, main_r.y), b(x, main_r.y + main_r.h * grow);
-        for (int i = 3; i >= 1; --i)
-            dl->AddLine(a, b, IM_COL32(255, 255, 255, int(40 * alpha)), float(i) * 6.f * scale);
-        dl->AddLine(a, b, IM_COL32(255, 255, 255, int(255 * alpha)), 2.f * scale);
-    }
-    ImGui::End();
+    // Draw order puts the panel being dragged in front.
+    const int count = split ? 2 : 1;
+    int order[2] = { 0, 1 };
+    if (split && m_dragging == 0)
+        std::swap(order[0], order[1]);
 
-    if (split) {
-        const Side other = m_side == Side::Left ? Side::Right : Side::Left;
-        PanelRect  r     = panel_rect(other, cw, ch, scale);
-        const float t    = ease_out_cubic(float((now - m_phase_start) / SLIDE_TIME));
-        // Slides in from the menu's side, as the mockup's fromL/fromR keyframes do.
-        r.x += (other == Side::Right ? -1.f : 1.f) * SLIDE_FROM * scale * (1.f - t);
-        r = place("##slyce_menu_second", r);
-        const ImVec2 c2 = ImGui::GetCursorScreenPos();
-        if (draw_grip("##slyce_grip_second", r, scale, true))
+    for (int k = 0; k < count; ++k) {
+        const int  idx = order[k];
+        const Rect r   = shaken(current_rect(idx, cw, ch, scale, now));
+        begin_panel(idx == 0 ? "##slyce_menu_main" : "##slyce_menu_second", r, scale);
+        const ImVec2 cursor = ImGui::GetCursorScreenPos();
+        if (draw_grip(idx == 0 ? "##slyce_grip_main" : "##slyce_grip_second", r, scale, split) && split) {
             m_phase = Phase::Whole;
-        ImGui::SetCursorScreenPos(c2);
-        draw_secondary_contents(scale);
+            save_layout();
+        }
+        ImGui::SetCursorScreenPos(cursor);
+        draw_header(idx, r, cw, ch, scale, now);
+
+        const bool docked = m_panels[idx].dock != Dock::Free;
+        if (idx == 0) {
+            draw_tabs(scale);
+            draw_main_contents(scale);
+            draw_slice_row(r, scale, docked);
+        } else
+            draw_secondary_contents(scale);
+        m_panels[idx].content_h = ImGui::GetCursorPosY() + ImGui::GetStyle().WindowPadding.x;
+
+        if (idx == 0 && m_phase == Phase::Cutting) {
+            // The blade: a glowing white line down the middle, growing over 70% of its time, then fading.
+            const float t     = float((now - m_phase_start) / BLADE_TIME);
+            const float grow  = std::min(1.f, t / 0.7f);
+            const float alpha = t <= 0.7f ? 1.f : std::max(0.f, 1.f - (t - 0.7f) / 0.3f);
+            const float x     = r.x + r.w * 0.5f;
+            ImDrawList* dl    = ImGui::GetForegroundDrawList();
+            const ImVec2 a(x, r.y), b(x, r.y + r.h * grow);
+            for (int i = 3; i >= 1; --i)
+                dl->AddLine(a, b, IM_COL32(255, 255, 255, int(40 * alpha)), float(i) * 6.f * scale);
+            dl->AddLine(a, b, IM_COL32(255, 255, 255, int(255 * alpha)), 2.f * scale);
+        }
         ImGui::End();
     }
 

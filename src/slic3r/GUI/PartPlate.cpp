@@ -118,6 +118,7 @@
 #include "libslic3r/TriangleMesh.hpp"
 #include "slic3r/GUI/GLCanvas3D.hpp"
 #include "slic3r/GUI/GLModel.hpp"
+#include "slic3r/GUI/Slyce/Theme.hpp" // Slyce
 #include <nlohmann/json.hpp>
 
 class wxFont;
@@ -4283,7 +4284,8 @@ void PartPlate::generate_plate_name_texture()
     auto l = Label::sysFont(size, true);
     wxFont* font = &l;
 
-	wxColour foreground(0xf2, 0x75, 0x4e, 0xff);
+	// Slyce: no orange while the Slyce look is on; plate labels use the soft text colour.
+	wxColour foreground = Slyce::Theme::pick(Slyce::Theme::text_soft(), wxColour(0xf2, 0x75, 0x4e, 0xff));
 	if (!m_name_texture.generate_from_text_string(text.ToUTF8().data(), *font, *wxBLACK, foreground)) {
 		BOOST_LOG_TRIVIAL(error) << "PartPlate::generate_plate_name_texture(): generate_from_text_string() failed";
 		return;
@@ -6263,7 +6265,8 @@ void PartPlateList::generate_icon_textures()
 			else
 				file_name = std::to_string(i+1);
 
-			wxColour foreground(0xf2, 0x75, 0x4e, 0xff);
+			// Slyce: no orange while the Slyce look is on; plate labels use the soft text colour.
+	wxColour foreground = Slyce::Theme::pick(Slyce::Theme::text_soft(), wxColour(0xf2, 0x75, 0x4e, 0xff));
 			if (!m_idx_textures[i].generate_from_text_string(file_name, *font, *wxBLACK, foreground)) {
 				BOOST_LOG_TRIVIAL(error) << __FUNCTION__ << boost::format(":load file %1% failed") % file_name;
 			}

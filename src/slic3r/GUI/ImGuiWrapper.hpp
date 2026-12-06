@@ -215,6 +215,9 @@ public:
     const std::vector<std::string> get_fonts_names() const { return m_fonts_names; }
     bool push_bold_font();
     bool pop_bold_font();
+    // Slyce: Space Grotesk headings while the Slyce look is on, the bold font otherwise.
+    bool push_slyce_heading_font();
+    bool pop_slyce_heading_font();
     bool push_font_by_name(std::string font_name);
     bool pop_font_by_name(std::string font_name);
     void load_fonts_texture();
@@ -450,6 +453,7 @@ private:
     LastSliderStatus m_last_slider_status;
     ImFont* default_font = nullptr;
     ImFont* bold_font = nullptr;
+    ImFont* slyce_heading_font = nullptr; // Slyce
     std::map<std::string, ImFont*> im_fonts_map;
     std::vector<std::string> m_fonts_names;
 };
