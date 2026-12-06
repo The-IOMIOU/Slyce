@@ -25,6 +25,7 @@ where that is the truth.
 | [0016](0016-filament-inventory.md) | Filament inventory: grams left per spool, subtract what each print used | Proposed |
 | [0017](0017-composable-presets.md) | Composable presets: quality-only layer presets, infill per filament, honeycomb default | Proposed |
 | [0018](0018-design-workspace-fusion-parity.md) | Design workspace laid out and keyed like Fusion, own icons and theme | Accepted; floating panels in Fusion's places |
+| [0100](0100-ui-implementation.md) | UI: floating menu, animations and dot grid drawn in the GL canvas with ImGui; separate windows stay wx (Duo 2) | Proposed; prototype on `duo2/ui-prototype` |
 
 ## Licence compatibility table
 

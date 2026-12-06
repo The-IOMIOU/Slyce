@@ -8042,6 +8042,9 @@ Plater::priv::priv(Plater *q, MainFrame *main_frame)
 
             sidebar_layout.is_collapsed = !sidebar.IsShown();
         }
+        // Slyce: the floating menu prototype stands in for the sidebar while it is switched on.
+        if (Slyce::FloatingMenu::enabled())
+            sidebar_layout.is_collapsed = true;
 
         // Keep tracking the current sidebar size, by storing it using `best_size`, which will be stored
         // in the config and re-applied when the app is opened again.

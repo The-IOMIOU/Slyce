@@ -2598,7 +2598,14 @@ void GLCanvas3D::_render_frame(bool scene_dirty, bool only_init)
     // and the viewport was set incorrectly, leading to tripping glAsserts further down
     // the road (in apply_projection). That's why the minimum size is forced to 10.
     Camera& camera = wxGetApp().plater()->get_camera();
-    camera.set_viewport(0, 0, std::max(10u, (unsigned int)cnv_size.get_width()), std::max(10u, (unsigned int)cnv_size.get_height()));
+    // Slyce: the floating menu's screen shake offsets the whole 3D view for a few frames (0 otherwise).
+    int shake_x = 0, shake_y = 0;
+    if (_is_slyce_menu_shown() && m_slyce_menu.is_shaking()) {
+        const float s = wxGetApp().imgui()->get_font_size() / 15.f;
+        shake_x = (int)std::lround(m_slyce_menu.shake_x() * s);
+        shake_y = -(int)std::lround(m_slyce_menu.shake_y() * s); // GL viewport y points up
+    }
+    camera.set_viewport(shake_x, shake_y, std::max(10u, (unsigned int)cnv_size.get_width()), std::max(10u, (unsigned int)cnv_size.get_height()));
     camera.apply_viewport();
 
     if (camera.requires_zoom_to_bed) {
@@ -8699,8 +8706,17 @@ bool GLCanvas3D::_is_scene_cacheable() const
     const GLGizmoBase* gizmo = m_gizmos.get_current();
     const bool cursor_on_layers_bar = is_layers_editing_enabled() &&
         m_layers_editing.bar_rect_contains(*this, (float)m_mouse.position.x(), (float)m_mouse.position.y());
+    // Slyce: a shaking frame is offset and must not be reused.
+    if (_is_slyce_menu_shown() && m_slyce_menu.is_shaking())
+        return false;
     return !m_mouse.dragging && !m_gizmos.is_dragging() && !m_rectangle_selection.is_dragging() &&
            (gizmo == nullptr || !gizmo->render_follows_cursor()) && !cursor_on_layers_bar;
+}
+
+bool GLCanvas3D::_is_slyce_menu_shown() const
+{
+    // Slyce: the floating menu belongs to the Prepare view only.
+    return m_canvas_type == ECanvasType::CanvasView3D && Slyce::FloatingMenu::enabled();
 }
 
 bool GLCanvas3D::_is_frame_skipping_enabled() const
@@ -8976,6 +8992,24 @@ void GLCanvas3D::_render_background()
         init_data.add_triangle(2, 3, 0);
 
         m_background.init_from(std::move(init_data));
+    }
+
+    // Slyce: dot-grid viewport (docs/ui): flat #0A0A0B with white dots at 17% on a 22 DIP pitch.
+    if (_is_slyce_menu_shown()) {
+        if (GLShaderProgram* dots = wxGetApp().get_shader("slyce_dots"); dots != nullptr) {
+            const float s = wxGetApp().imgui()->get_font_size() / 15.f;
+            const ColorRGBA base = use_error_color ? error_background_color : ColorRGBA(10.f / 255.f, 10.f / 255.f, 11.f / 255.f, 1.f);
+            dots->start_using();
+            dots->set_uniform("base_color", base);
+            dots->set_uniform("dot_color", ColorRGBA(1.f, 1.f, 1.f, 0.17f));
+            dots->set_uniform("pitch", 22.f * s);
+            dots->set_uniform("radius", std::max(1.f, 1.15f * s));
+            dots->set_uniform("offset", Vec2f(m_slyce_menu.shake_x() * s, -m_slyce_menu.shake_y() * s));
+            m_background.render();
+            dots->stop_using();
+            glsafe(::glEnable(GL_DEPTH_TEST));
+            return;
+        }
     }
 
     GLShaderProgram* shader = wxGetApp().get_shader("background");
@@ -10206,6 +10240,18 @@ void GLCanvas3D::_render_overlays()
 
     _render_assemble_control();
     _render_assemble_info();
+
+    // Slyce: floating menu prototype, drawn first so the canvas's own overlays stay on top of it.
+    if (_is_slyce_menu_shown()) {
+        m_slyce_menu.render(*this);
+        // Keep frames coming while it animates. request_extra_frame() is not enough: it is only read by
+        // on_idle after a render on_idle started itself, so it is lost when a mouse event drew this frame,
+        // and holding the mouse still sends no more events. A dirty overlay plus a timer wakes on_idle.
+        if (m_slyce_menu.is_animating()) {
+            _set_overlay_as_dirty();
+            schedule_extra_frame(16);
+        }
+    }
 
     //BBS: GUI refactor: GLToolbar
     _render_imgui_select_plate_toolbar();
