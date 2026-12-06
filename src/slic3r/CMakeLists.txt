@@ -139,6 +139,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/CodeEditorWindow.hpp
     GUI/SpeedDialDialog.cpp
     GUI/SpeedDialDialog.hpp
+    GUI/Slyce/GearDialog.cpp
+    GUI/Slyce/GearDialog.hpp
     GUI/Slyce/FloatingMenu.cpp
     GUI/Slyce/FloatingMenu.hpp
     GUI/Slyce/Theme.cpp

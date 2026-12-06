@@ -1,8 +1,9 @@
 <!-- Copyright (c) 2026 Tiberiu Bolohan. Licensed under AGPL-3.0 -->
 # 0023 — Printable gears and gearboxes
 
-**Status:** Engine written on branch `duo1/gears` (Duo 1). It has not been compiled or tested yet, because the
-PC was busy. The panels are Duo 2's, as with [0021](0021-cad-for-3d-printing.md).
+**Status:** Engine on branch `duo1/gears` (Duo 1). A plain **Gears and gearboxes** window
+(`src/slic3r/GUI/Slyce/GearDialog.{hpp,cpp}`, top menu) lets the owner try it now; the final panels are
+Duo 2's, as with [0021](0021-cad-for-3d-printing.md).
 
 ## Goal (owner, 2026-12-06)
 
@@ -86,6 +87,9 @@ MCAD generators exist but were not used.
   prints. A printed test gearbox measured with a lever and a scale would replace them.
 
 ## For Duo 2 (panels)
+
+The stopgap window shows what each panel needs: the pair page (teeth or ratio + centres, options list,
+strength), the gearbox page (motor, shafts, grid) and the torque estimate. Replace or restyle it freely.
 
 - **Gear** command in the Design workspace:
   - teeth mode: `make_pair(pinion, gear)`;

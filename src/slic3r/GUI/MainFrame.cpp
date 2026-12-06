@@ -11,6 +11,7 @@
 #include <wx/filehistory.h>
 #include "slic3r/GUI/BBLTopbar.hpp"
 #include "slic3r/GUI/Slyce/Theme.hpp" // Slyce
+#include "slic3r/GUI/Slyce/GearDialog.hpp" // Slyce: gears and gearboxes (decision 0023)
 #include "libslic3r/Format/bbs_3mf.hpp"
 #include <boost/lexical_cast.hpp>
 #include <optional>
@@ -3929,6 +3930,12 @@ void MainFrame::init_menubar_as_editor()
         },
         "", nullptr, []() { return true; }, this);
 
+    // Slyce: gears and gearboxes (decision 0023)
+    append_menu_item(
+        top_menu, wxID_ANY, _L("Gears and gearboxes") + dots, _L("Design printable gears or a gearbox with its enclosure"),
+        [this](wxCommandEvent &) { Slyce::GearDialog::show(this); },
+        "", nullptr, []() { return true; }, this);
+
     //m_topbar->AddDropDownMenuItem(preference_item);
     //m_topbar->AddDropDownMenuItem(printer_item);
     //m_topbar->AddDropDownMenuItem(language_item);
@@ -4097,6 +4104,9 @@ void MainFrame::init_menubar_as_editor()
         [](wxCommandEvent&) { wxLaunchDefaultBrowser("https://www.orcaslicer.com/wiki/calibration_guide", wxBROWSER_NEW_WINDOW); }, "", nullptr,
         [this]() {return m_plater->is_view3D_shown();; }, this);
 
+    // Slyce: gears and gearboxes (decision 0023)
+    append_menu_item(calib_menu, wxID_ANY, _L("Gears and gearboxes") + dots, _L("Design printable gears or a gearbox with its enclosure"),
+        [this](wxCommandEvent &) { Slyce::GearDialog::show(this); }, "", nullptr, []() { return true; }, this);
     m_menubar->Append(calib_menu,wxString::Format("&%s", _L("Calibration")));
     if (helpMenu)
         m_menubar->Append(helpMenu, wxString::Format("&%s", _L("Help")));
