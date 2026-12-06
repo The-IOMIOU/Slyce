@@ -1,5 +1,6 @@
 #include "libslic3r/libslic3r.h"
 #include "GCodeViewer.hpp"
+#include "Slyce/OverlayStyle.hpp" // Slyce
 
 #include "libslic3r/BuildVolume.hpp"
 #include "libslic3r/Print.hpp"
@@ -967,11 +968,13 @@ void GCodeViewer::SequentialView::GCodeWindow::render(float top, float bottom, f
         return ret;
     };
 
-    static const ImVec4 LINE_NUMBER_COLOR    = ImGuiWrapper::COL_ORANGE_LIGHT;
-    static const ImVec4 SELECTION_RECT_COLOR = ImGuiWrapper::COL_ORANGE_DARK;
-    static const ImVec4 COMMAND_COLOR        = {0.8f, 0.8f, 0.0f, 1.0f};
-    static const ImVec4 PARAMETERS_COLOR     = { 1.0f, 1.0f, 1.0f, 1.0f };
-    static const ImVec4 COMMENT_COLOR        = { 0.7f, 0.7f, 0.7f, 1.0f };
+    // Slyce: monochrome while the Slyce look is on: soft line numbers and comments, white commands.
+    const bool   slyce                = Slyce::Theme::active();
+    const ImVec4 LINE_NUMBER_COLOR    = slyce ? ImVec4(0.43f, 0.43f, 0.45f, 1.0f) : ImGuiWrapper::COL_ORANGE_LIGHT;
+    const ImVec4 SELECTION_RECT_COLOR = slyce ? ImVec4(1.0f, 1.0f, 1.0f, 0.35f) : ImGuiWrapper::COL_ORANGE_DARK;
+    const ImVec4 COMMAND_COLOR        = slyce ? ImVec4(1.0f, 1.0f, 1.0f, 1.0f) : ImVec4(0.8f, 0.8f, 0.0f, 1.0f);
+    const ImVec4 PARAMETERS_COLOR     = slyce ? ImVec4(0.75f, 0.75f, 0.77f, 1.0f) : ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+    const ImVec4 COMMENT_COLOR        = slyce ? ImVec4(0.43f, 0.43f, 0.45f, 1.0f) : ImVec4(0.7f, 0.7f, 0.7f, 1.0f);
 
     if (!wxGetApp().show_gcode_window() || m_filename.empty() || m_lines_ends.empty() || curr_line_id == 0)
         return;
@@ -1045,7 +1048,8 @@ void GCodeViewer::SequentialView::GCodeWindow::render(float top, float bottom, f
     imgui.set_next_window_pos(right, top + 6 * m_scale, ImGuiCond_Always, 1.0f, 0.0f); // ORCA add a small gap between legend and code viewer
     ImGui::SetNextWindowSize(ImVec2(required_width, wnd_height), ImGuiCond_Always);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f * m_scale); // ORCA add window rounding to modernize / match style
-    ImGui::SetNextWindowBgAlpha(0.8f);
+    Slyce::OverlayStyle slyce_style(m_scale); // Slyce: the floating menu's panel style while the Slyce look is on
+    ImGui::SetNextWindowBgAlpha(Slyce::Theme::active() ? 0.94f : 0.8f);
     imgui.begin(std::string("G-code"), ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
 
     // center the text in the window by pushing down the first line
@@ -4056,7 +4060,8 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
     ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, ImVec4(0.93f, 0.93f, 0.93f, 1.00f));
     //ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(1.f, 1.f, 1.f, 1.0f));
     ImGui::PushStyleColor(ImGuiCol_Border, {1, 0, 0, 0});
-    ImGui::SetNextWindowBgAlpha(0.8f);
+    Slyce::OverlayStyle slyce_style(m_scale); // Slyce: the floating menu's panel style while the Slyce look is on
+    ImGui::SetNextWindowBgAlpha(Slyce::Theme::active() ? 0.94f : 0.8f);
     const float max_height = 0.75f * static_cast<float>(cnv_size.get_height());
     const float child_height = 0.3333f * max_height;
     ImGui::SetNextWindowSizeConstraints({ 0.0f, 0.0f }, { -1.0f, max_height });

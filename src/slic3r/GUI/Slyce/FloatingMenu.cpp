@@ -198,6 +198,21 @@ void FloatingMenu::save_layout() const
     wxGetApp().app_config->set(LAYOUT_KEY, out.str());
 }
 
+float FloatingMenu::bottom_left_inset(float canvas_height) const
+{
+    if (!enabled())
+        return 0.f;
+    // The view cube and the three camera buttons stand in a band this high above the bottom edge.
+    const float band  = 200.f * m_drawn_scale;
+    float       inset = 0.f;
+    for (int i = 0; i < m_drawn_count; ++i) {
+        const Rect& r = m_drawn[i];
+        if (r.x < MARGIN * m_drawn_scale + 1.f && r.y + r.h > canvas_height - band)
+            inset = std::max(inset, r.x + r.w + MARGIN * m_drawn_scale);
+    }
+    return inset;
+}
+
 void FloatingMenu::update_timeline(double now)
 {
     m_animating = false;
@@ -598,9 +613,12 @@ void FloatingMenu::render(GLCanvas3D& canvas)
     if (split && m_dragging == 0)
         std::swap(order[0], order[1]);
 
+    m_drawn_count = count;
+    m_drawn_scale = scale;
     for (int k = 0; k < count; ++k) {
         const int  idx = order[k];
         const Rect r   = shaken(current_rect(idx, cw, ch, scale, now));
+        m_drawn[idx]   = r;
         begin_panel(idx == 0 ? "##slyce_menu_main" : "##slyce_menu_second", r, scale);
         const ImVec2 cursor = ImGui::GetCursorScreenPos();
         if (draw_grip(idx == 0 ? "##slyce_grip_main" : "##slyce_grip_second", r, scale, split) && split) {

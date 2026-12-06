@@ -6875,7 +6875,8 @@ static const float cameraProjection[16] = {1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.
 void GLCanvas3D::_render_3d_navigator()
 {
     if (!wxGetApp().show_3d_navigator()) {
-        m_canvas_toolbar_pos[0] = 0;
+        // Slyce: the camera buttons still step aside for the floating menu without the view cube.
+        m_canvas_toolbar_pos[0] = _is_slyce_menu_shown() ? m_slyce_menu.bottom_left_inset(ImGui::GetIO().DisplaySize.y) : 0;
         m_navigator_dragging = false;
         return;
     }
@@ -6912,7 +6913,9 @@ void GLCanvas3D::_render_3d_navigator()
     sc *= (float) dpi / (float) DPI_DEFAULT;
 #endif // WIN32
 
-    const float viewManipulateLeft = 0;
+    // Slyce: beside the floating menu when it is docked in the bottom-left corner, instead of over it.
+    const float slyce_inset        = _is_slyce_menu_shown() ? m_slyce_menu.bottom_left_inset(io.DisplaySize.y) : 0.f;
+    const float viewManipulateLeft = slyce_inset;
     const float viewManipulateTop  = io.DisplaySize.y;
     const float camDistance        = 8.f;
 
@@ -6930,7 +6933,7 @@ void GLCanvas3D::_render_3d_navigator()
     }
 
     const float size  = NAVIGATOR_SIZE * sc;
-    m_canvas_toolbar_pos[0] = size;
+    m_canvas_toolbar_pos[0] = slyce_inset + size;
     const auto result = ImGuizmo::ViewManipulate(cameraView, cameraProjection, ImGuizmo::OPERATION::ROTATE, ImGuizmo::MODE::WORLD, nullptr,
                                                  camDistance, ImVec2(viewManipulateLeft, viewManipulateTop - size), ImVec2(size, size),
                                                  0x00101010);

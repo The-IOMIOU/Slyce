@@ -36,6 +36,9 @@ public:
     bool  is_shaking() const { return m_shake_x != 0.f || m_shake_y != 0.f; }
     // True while a hold, cut, snap or slide animation needs further frames.
     bool  is_animating() const { return m_animating; }
+    // Physical pixels the canvas's bottom-left widgets (view cube, camera buttons) must move right so they
+    // do not cover a panel there. 0 when no panel reaches that corner. Uses the last drawn frame.
+    float bottom_left_inset(float canvas_height) const;
 
 private:
     enum class Phase { Whole, Cutting, Split };
@@ -69,6 +72,9 @@ private:
     void draw_section_label(const std::string& text) const;
     void snap(int idx, const Rect& dropped, float cw, float scale, double now);
 
+    std::array<Rect, 2>  m_drawn{};      // panels as drawn last frame
+    int                  m_drawn_count{ 0 };
+    float                m_drawn_scale{ 1.f };
     std::array<Panel, 2> m_panels;
     Phase  m_phase{ Phase::Whole };
     bool   m_loaded{ false };

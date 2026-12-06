@@ -136,6 +136,7 @@ set(SLIC3R_GUI_SOURCES
     GUI/Slyce/FloatingMenu.hpp
     GUI/Slyce/Theme.cpp
     GUI/Slyce/Theme.hpp
+    GUI/Slyce/OverlayStyle.hpp
     GUI/ColorPickerDialog.cpp
     GUI/ColorPickerDialog.hpp
     GUI/ActionRegistry.cpp

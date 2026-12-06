@@ -211,10 +211,10 @@ const ImVec4 ImGuiWrapper::COL_WINDOW_BG         = { 1.000f, 1.000f, 1.000f, 1.0
 const ImVec4 ImGuiWrapper::COL_WINDOW_BG_DARK    = { 45 / 255.f, 45 / 255.f, 49 / 255.f, 1.f };
 const ImVec4 ImGuiWrapper::COL_TOOLBAR_BG        = { 250 / 255.f, 250 / 255.f, 250 / 255.f, 1.f }; // ORCA color matches with toolbar_background.png
 const ImVec4 ImGuiWrapper::COL_TOOLBAR_BG_DARK   = { 57  / 255.f, 60  / 255.f, 66  / 255.f, 1.f }; // ORCA color matches with toolbar_background_dark.png
-const ImVec4 ImGuiWrapper::COL_ORCA              = to_ImVec4(ColorRGBA::ORCA());
-const ImVec4 ImGuiWrapper::COL_ORCA_DARK         = { 0.f       , 103 / 255.f, 91  / 255.f, 1.f };
-const ImVec4 ImGuiWrapper::COL_ORCA_HOVER        = { 38 / 255.f, 166 / 255.f, 154 / 255.f, 1.f };
-const ImVec4 ImGuiWrapper::COL_ORCA_HOVER_DARK   = { 0.f       , 129 / 255.f, 114  / 255.f, 1.f };
+ImVec4 ImGuiWrapper::COL_ORCA              = to_ImVec4(ColorRGBA::ORCA());
+ImVec4 ImGuiWrapper::COL_ORCA_DARK         = { 0.f       , 103 / 255.f, 91  / 255.f, 1.f };
+ImVec4 ImGuiWrapper::COL_ORCA_HOVER        = { 38 / 255.f, 166 / 255.f, 154 / 255.f, 1.f };
+ImVec4 ImGuiWrapper::COL_ORCA_HOVER_DARK   = { 0.f       , 129 / 255.f, 114  / 255.f, 1.f };
 const ImVec4 ImGuiWrapper::COL_MODIFIED          = { 253.f / 255.f, 111.f / 255.f, 40.f / 255.f, 1}; // ORCA same color with m_color_label_modified
 const ImVec4 ImGuiWrapper::COL_WARNING           = to_ImVec4(ColorRGB::WARNING());
 
@@ -3016,6 +3016,30 @@ void ImGuiWrapper::init_font(bool compress)
         font_name_bold = "Sarabun-SemiBold.ttf";
         needs_glyph_fallback = true;
     }
+    // Slyce: no accent colour while the Slyce look is on. Text, borders and highlights that used Orca's teal
+    // turn white; filled accent buttons (which carry white icons) turn graphite. Done with the fonts, which are
+    // built after the app config is loaded (the wrapper itself is created before it).
+    if (Slic3r::GUI::Slyce::Theme::active()) {
+        COL_ORCA            = { 0.92f, 0.92f, 0.92f, 1.f };
+        COL_ORCA_HOVER      = { 1.f, 1.f, 1.f, 1.f };
+        COL_ORCA_DARK       = { 0.17f, 0.17f, 0.18f, 1.f };
+        COL_ORCA_HOVER_DARK = { 0.24f, 0.24f, 0.25f, 1.f };
+        ImGuiStyle& style = ImGui::GetStyle();
+        const ImVec4 graphite = { 0.17f, 0.17f, 0.18f, 1.f }, graphite_hover = { 0.24f, 0.24f, 0.25f, 1.f };
+        style.Colors[ImGuiCol_Header]           = graphite;
+        style.Colors[ImGuiCol_HeaderHovered]    = graphite_hover;
+        style.Colors[ImGuiCol_HeaderActive]     = graphite_hover;
+        style.Colors[ImGuiCol_SliderGrab]       = { 0.85f, 0.85f, 0.85f, 1.f };
+        style.Colors[ImGuiCol_SliderGrabActive] = { 1.f, 1.f, 1.f, 1.f };
+        style.Colors[ImGuiCol_CheckMark]        = { 1.f, 1.f, 1.f, 1.f };
+        style.Colors[ImGuiCol_Separator]        = { 1.f, 1.f, 1.f, 0.08f };
+        style.Colors[ImGuiCol_TextSelectedBg]   = { 1.f, 1.f, 1.f, 0.18f };
+        style.Colors[ImGuiCol_ScrollbarGrab]    = graphite_hover;
+        style.Colors[ImGuiCol_Tab]              = graphite;
+        style.Colors[ImGuiCol_TabHovered]       = graphite_hover;
+        style.Colors[ImGuiCol_TabActive]        = graphite_hover;
+    }
+
     // Slyce: Inter for the canvas UI while the Slyce look is on, with the default font merged in behind it for
     // the scripts Inter does not cover. Korean and Thai keep their own fonts.
     const bool slyce_fonts = Slic3r::GUI::Slyce::Theme::active() && !needs_glyph_fallback;
