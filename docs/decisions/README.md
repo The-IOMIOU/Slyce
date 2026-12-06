@@ -12,7 +12,7 @@ where that is the truth.
 | [0003](0003-cad-kernel-and-solver.md) | CAD: OCCT + SolveSpace `libslvs`, Fusion-style layout | Accepted (kernel inherited; layout work planned) |
 | [0004](0004-fea-solver.md) | Stress simulation: MFEM solver + CGAL mesher, built into the app | Accepted |
 | [0005](0005-bambu-connectivity.md) | Bambu printer connection | Accepted for LAN; cloud rejected for now |
-| [0006](0006-mcp-server.md) | MCP server | Accepted |
+| [0006](0006-mcp-server.md) | MCP server | Accepted; adopt upstream's `feature/mcp`, then add Slyce tools |
 | [0007](0007-nonplanar-printing.md) | Non-planar printing | Research; toolhead measured, feasibility map next (Duo 1) |
 | [0008](0008-gcode-parity-harness.md) | G-code parity harness vs Bambu Studio | Accepted; harness built, parity not yet measured |
 | [0009](0009-fork-history-and-branding.md) | Fork history, branding, copyright headers | Accepted |
@@ -25,6 +25,9 @@ where that is the truth.
 | [0016](0016-filament-inventory.md) | Filament inventory: grams left per spool, subtract what each print used | Proposed |
 | [0017](0017-composable-presets.md) | Composable presets: quality-only layer presets, infill per filament, honeycomb default | Proposed |
 | [0018](0018-design-workspace-fusion-parity.md) | Design workspace laid out and keyed like Fusion, own icons and theme | Accepted; floating panels in Fusion's places |
+| [0019](0019-papercut-brim.md) | Papercut brim: tear line, pull tab, peels in one sheet | Implemented on branch, not test-printed |
+| [0020](0020-tpu-shoe-infills.md) | Infill for TPU and shoes: auxetic added, Schwarz-P and zone grading planned | Auxetic implemented on branch |
+| [0021](0021-cad-for-3d-printing.md) | CAD for printing: mesh tools, fits that print, snap-fits, checks | Proposed |
 
 ## Licence compatibility table
 

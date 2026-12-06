@@ -133,6 +133,8 @@ enum InfillPattern : int {
     ipCrossHatch, ipTpmsD, ipTpmsFK, ipGyroid,
     ipConcentric, ipSpiralInset, ipHilbertCurve, ipArchimedeanChords, ipOctagramSpiral,
     ipSupportBase, ipConcentricInternal,
+    // Slyce: appended so no existing value shifts.
+    ipAuxetic,
     ipCount,
 };
 
@@ -164,6 +166,7 @@ inline bool is_separable_infill_pattern(InfillPattern pattern)
     case ipHilbertCurve:
     case ipArchimedeanChords:
     case ipOctagramSpiral:
+    case ipAuxetic:
         return true;
     default:
         return false;
@@ -1319,6 +1322,7 @@ PRINT_CONFIG_CLASS_DEFINE(
     PrintObjectConfig,
 
     ((ConfigOptionFloat,               brim_object_gap))
+    ((ConfigOptionBool,                brim_papercut))
     ((ConfigOptionFloat,               brim_flow_ratio))
     ((ConfigOptionInt,                 brim_filament_id))
     ((ConfigOptionBool,                brim_use_efc_outline))
