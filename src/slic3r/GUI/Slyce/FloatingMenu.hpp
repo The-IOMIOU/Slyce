@@ -28,6 +28,8 @@ public:
     float shake_x() const { return m_shake_x; }
     float shake_y() const { return m_shake_y; }
     bool  is_shaking() const { return m_shake_x != 0.f || m_shake_y != 0.f; }
+    // True while a hold, cut, slide or dock animation needs further frames.
+    bool  is_animating() const { return m_animating; }
 
 private:
     enum class Phase { Whole, Cutting, Split };
@@ -46,8 +48,8 @@ private:
 
     Phase  m_phase{ Phase::Whole };
     Side   m_side{ Side::Left };
-    double m_phase_start{ 0.0 };   // ImGui time the current phase began
-    double m_hold_start{ -1.0 };   // ImGui time the grip was pressed, -1 when not held
+    double m_phase_start{ 0.0 };   // time (s) the current phase began
+    double m_hold_start{ -1.0 };   // time (s) the grip was pressed, -1 when not held
     float  m_hold_progress{ 0.f }; // 0..1 while holding
     double m_dock_anim_start{ -1.0 };
     float  m_dock_from_x{ 0.f };   // panel x when a dock animation began

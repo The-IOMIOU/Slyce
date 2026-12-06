@@ -115,7 +115,13 @@ is never touched.
 - Text goes through `_u8L` (ImGui is UTF-8). The source file is listed in `localization/i18n/list.txt`.
 - Colours come from the mockups' palette and move into one theme table in the theme step. No accent
   colour: only filament colours, red (`#FF453A`) and blue (`#0A84FF`).
-- Animations call `request_extra_frame()` only while they run, so an idle UI costs no frames.
+- Animations keep frames coming only while they run, so an idle UI costs no frames. They mark the overlay
+  dirty and schedule a 16 ms render timer (`GLCanvas3D::_render_overlays()`); `request_extra_frame()` alone
+  is not enough, because `on_idle` reads it only after a render it started itself, and a held, motionless
+  mouse sends no events that would start one.
+- Animation timing uses the wall clock (`std::chrono::steady_clock`), not `ImGui::GetTime()`: Orca caps
+  ImGui's `DeltaTime` at 1/60 s per frame, so ImGui's clock runs slow whenever the canvas draws fewer than
+  60 frames a second.
 - New shaders are not registered in OpenGL ES builds, which have no `ES/` copy yet. If the shader is
   missing, the background falls back to the old pass.
 
@@ -130,9 +136,41 @@ is never touched.
 
 ## Verification
 
-- Windows 11: not built yet at the time of writing; the PR states what was built and run.
-- **Not run on macOS or Linux.** The code uses only ImGui, GLSL 110/140 and `glViewport`, which the
+Built and run on Windows 11 (i7-12700KF, 32 GB, Visual Studio 2026 Community 18.12.1, MSVC v180),
+Release, `build_win.bat -s --vs 2026`, on `main` at `6d088334c3` plus this branch. The prototype compiled
+without errors or warnings in the new files. Screenshots: [docs/ui/screenshots/0100-prototype](../ui/screenshots/0100-prototype/),
+2560 × 1440 at 100 % scaling, the app's light theme.
+
+| Check | Result |
+|---|---|
+| Switch off (default): Prepare looks as before, sidebar shown, gradient background | Seen (`1-switch-off-classic`) |
+| Switch on from Preferences: sidebar collapses, dot grid, menu docked left, live printer and filament names | Seen (`2-docked-left`) |
+| Switch state kept after a restart; menu and collapsed sidebar at startup | Seen |
+| Dock right / Dock left | Works (`3-docked-right`) |
+| Hold the top edge: "keep holding", dashes fill | Seen (`4-holding`) |
+| Release after 0.3 s: no split | Works |
+| Hold 0.75 s without moving the mouse: blade, then the second panel slides in | Works, left and right dock (`5-blade-cut`, `6-split`, `7-split-from-left`) |
+| "join" on either panel | Works |
+| Switch off again: sidebar comes back, classic background | Works |
+| Preview tab with the switch on: no menu, classic background | Seen |
+| Screen shake | Runs (the split waits for it) but cannot be judged from still screenshots; not checked by eye for the edge strip the offset viewport may leave |
+
+Bugs found and fixed while testing: the hold stalled when the mouse stood still (frames were only
+requested through `request_extra_frame()`), the animation ran at half speed (ImGui clock, see above),
+"join" did not react (it tested the press, not the click), and the grams placeholder was clipped.
+
+**Not verified:**
+
+- **macOS and Linux:** not built or run. The code uses only ImGui, GLSL 110/140 and `glViewport`, which the
   canvas already uses on all three, but that is a reason to expect it to work, not a test.
+- **Dark theme, HiDPI (125–200 %) and a second monitor:** not tried.
+- **With the switch on:** the Prepare gizmo toolbar keeps its light background over the dark viewport, and
+  the view cube and camera buttons at the bottom left draw over the docked menu. Both belong to the theme
+  and Prepare steps.
+- **Slicing output:** unchanged by construction (no `libslic3r` change); no G-code was compared.
+- **Unrelated to the switch:** on the first start, the setup wizard hung the main thread after "Finish"
+  with a Bambu Lab P1S selected and stealth mode on; the choices were not saved. Not investigated; the
+  later runs closed the wizard instead.
 
 ## Sources
 

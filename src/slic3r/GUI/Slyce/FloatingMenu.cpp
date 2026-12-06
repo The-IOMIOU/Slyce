@@ -2,6 +2,7 @@
 #include "FloatingMenu.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <iterator>
@@ -46,6 +47,14 @@ constexpr float  MARGIN       = 16.f;
 constexpr float  PANEL_WIDTH  = 340.f;
 constexpr float  ROUNDING     = 20.f;
 constexpr float  SLIDE_FROM   = 160.f;
+
+// Wall-clock seconds. ImGui::GetTime() is not used: Orca caps ImGui's DeltaTime at 1/60 s per frame
+// (ImGuiWrapper::new_frame), so on a canvas drawing fewer than 60 frames a second ImGui's clock runs slow
+// and every timing here would stretch with the frame rate.
+double now_seconds()
+{
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 float ease_out_cubic(float t) { t = std::clamp(t, 0.f, 1.f); return 1.f - std::pow(1.f - t, 3.f); }
 
@@ -137,13 +146,14 @@ bool FloatingMenu::draw_grip(const char* id, const PanelRect& r, float scale, bo
     const ImVec2 size(200.f * scale, 24.f * scale);
     const ImVec2 pos(r.x + (r.w - size.x) * 0.5f, r.y);
     ImGui::SetCursorScreenPos(pos);
-    ImGui::InvisibleButton(id, size);
+    // The button's own result (press and release over it) is what "join" uses: IsItemClicked() tests the
+    // press alone, which the canvas can deliver in the same frame as the release and then misses.
+    const bool clicked = ImGui::InvisibleButton(id, size);
     const bool hovered = ImGui::IsItemHovered();
-    const bool clicked = ImGui::IsItemClicked();
 
     if (!split) {
         if (ImGui::IsItemActivated())
-            m_hold_start = ImGui::GetTime();
+            m_hold_start = now_seconds();
         if (!ImGui::IsItemActive() && m_hold_start >= 0.0)
             m_hold_start = -1.0; // released early: cancel, as the mockup's onMouseUp/onMouseLeave do
     }
@@ -244,7 +254,7 @@ void FloatingMenu::draw_whole_contents(float scale)
     const ImVec2      ds   = ImGui::CalcTextSize(dock.c_str());
     ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - ds.x - 2.f * ImGui::GetStyle().FramePadding.x);
     if (ImGui::Button(dock.c_str())) {
-        m_dock_anim_start = ImGui::GetTime();
+        m_dock_anim_start = now_seconds();
         m_dock_from_x     = ImGui::GetWindowPos().x;
         m_side            = m_side == Side::Left ? Side::Right : Side::Left;
     }
@@ -258,7 +268,7 @@ void FloatingMenu::draw_whole_contents(float scale)
         ImGui::TextUnformatted(printer.c_str());
     });
 
-    section(scale, [&](float width) {
+    section(scale, [&](float) {
         draw_section_label(_u8L("Filament"));
         const std::vector<std::string> names = filament_names();
         for (size_t i = 0; i < names.size(); ++i) {
@@ -267,11 +277,11 @@ void FloatingMenu::draw_whole_contents(float scale)
             ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(p.x + 5.f * scale, p.y + lh * 0.5f), 5.f * scale, filament_colour(i), 16);
             ImGui::SetCursorScreenPos(ImVec2(p.x + 20.f * scale, p.y));
             ImGui::TextUnformatted(names[i].c_str());
-            // TRN Placeholder for the grams left on a spool, which is not tracked yet (decision 0016).
-            const std::string left = _u8L("grams left: not tracked yet");
-            ImGui::SameLine(p.x - ImGui::GetWindowPos().x + width - ImGui::CalcTextSize(left.c_str()).x);
+            // Under the name, so a long filament name never pushes it out of the panel.
+            ImGui::SetCursorScreenPos(ImVec2(p.x + 20.f * scale, ImGui::GetCursorScreenPos().y));
             ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(COL_TEXT_MUTED));
-            ImGui::TextUnformatted(left.c_str());
+            // TRN Placeholder for the grams left on a spool, which is not tracked yet (decision 0016).
+            ImGui::TextUnformatted(_u8L("grams left: not tracked yet").c_str());
             ImGui::PopStyleColor();
         }
     });
@@ -304,7 +314,7 @@ void FloatingMenu::draw_secondary_contents(float scale)
 
 void FloatingMenu::render(GLCanvas3D& canvas)
 {
-    const double now = ImGui::GetTime();
+    const double now = now_seconds();
     update_timeline(now);
 
     const Size  cnv   = canvas.get_canvas_size();
@@ -382,9 +392,6 @@ void FloatingMenu::render(GLCanvas3D& canvas)
 
     ImGui::PopStyleColor(5);
     ImGui::PopStyleVar(4);
-
-    if (m_animating)
-        canvas.request_extra_frame();
 }
 
 } } } // namespace Slic3r::GUI::Slyce

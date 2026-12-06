@@ -10242,8 +10242,16 @@ void GLCanvas3D::_render_overlays()
     _render_assemble_info();
 
     // Slyce: floating menu prototype, drawn first so the canvas's own overlays stay on top of it.
-    if (_is_slyce_menu_shown())
+    if (_is_slyce_menu_shown()) {
         m_slyce_menu.render(*this);
+        // Keep frames coming while it animates. request_extra_frame() is not enough: it is only read by
+        // on_idle after a render on_idle started itself, so it is lost when a mouse event drew this frame,
+        // and holding the mouse still sends no more events. A dirty overlay plus a timer wakes on_idle.
+        if (m_slyce_menu.is_animating()) {
+            _set_overlay_as_dirty();
+            schedule_extra_frame(16);
+        }
+    }
 
     //BBS: GUI refactor: GLToolbar
     _render_imgui_select_plate_toolbar();
