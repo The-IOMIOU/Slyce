@@ -14,6 +14,7 @@
 #include "slic3r/GUI/Mcp/McpOptions.hpp"
 #include "slic3r/GUI/Plater.hpp"
 #include "slic3r/GUI/Preferences.hpp"
+#include "slic3r/GUI/Slyce/FloatingMenu.hpp" // Slyce: floating menu prototype switch
 #include "slic3r/GUI/WebViewDialog.hpp"
 #include "slic3r/plugin/host/PluginPages.hpp"
 
@@ -146,6 +147,10 @@ std::vector<Preference> build_table()
     dark_mode.fallback    = "0"; // stored as 1 or 0
     dark_mode.own_row     = true;
 #endif
+    // Slyce: switch for the floating-menu prototype (decision 0100). Off keeps the classic layout.
+    t.checkbox(Slyce::FloatingMenu::CONFIG_KEY, L("Floating menu (prototype)"),
+               {L("Replace the sidebar with the new floating menu over the 3D view. It can be docked left or right and split in "
+                  "two. This is an early prototype.")});
     t.checkbox("single_instance", L("Allow only one OrcaSlicer instance"),
 #if __APPLE__
                {L("On OSX there is always only one instance of app running by default. However it is allowed to run multiple instances "

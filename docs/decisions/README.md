@@ -28,6 +28,7 @@ where that is the truth.
 | [0019](0019-papercut-brim.md) | Papercut brim: tear line, pull tab, peels in one sheet | Implemented on branch, not test-printed |
 | [0020](0020-tpu-shoe-infills.md) | Infill for TPU and shoes: auxetic added, Schwarz-P and zone grading planned | Auxetic implemented on branch |
 | [0021](0021-cad-for-3d-printing.md) | CAD for printing: mesh tools, fits that print, snap-fits, checks | Proposed |
+| [0100](0100-ui-implementation.md) | UI: floating menu, animations and dot grid drawn in the GL canvas with ImGui; separate windows stay wx (Duo 2) | Proposed; prototype on `duo2/ui-prototype` |
 
 ## Licence compatibility table
 

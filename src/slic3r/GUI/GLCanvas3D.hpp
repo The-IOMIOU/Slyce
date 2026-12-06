@@ -62,6 +62,8 @@ class wxImage;
 #include <wx/time.h>
 #include <wx/timer.h>
 
+#include "Slyce/FloatingMenu.hpp" // Slyce: floating menu prototype
+
 namespace Slic3r { class ColorRGBA; }
 namespace Slic3r { class DynamicPrintConfig; }
 namespace Slic3r { class GLShaderProgram; }
@@ -1069,6 +1071,8 @@ public:
     CameraTarget m_camera_target;
 #endif // ENABLE_SHOW_CAMERA_TARGET
     GLModel m_background;
+    // Slyce: floating menu prototype over the 3D view (decision 0100); inactive unless enabled in Preferences.
+    Slyce::FloatingMenu m_slyce_menu;
     unsigned int m_fxaa_texture_id{ 0 };
     unsigned int m_fxaa_framebuffer_id{ 0 };
     std::array<unsigned int, 2> m_fxaa_texture_size{ 0, 0 };
@@ -1717,6 +1721,8 @@ private:
     size_t _shadow_casters_signature(bool toolpath_casters) const;
     bool _is_scene_cache_enabled() const;
     bool _is_scene_cacheable() const;
+    // Slyce: true when the floating menu prototype is on and this is the Prepare canvas.
+    bool _is_slyce_menu_shown() const;
     bool _is_frame_skipping_enabled() const;
     void _render_fps_overlay(int fps) const;
     void _render_fxaa_pass(unsigned int width, unsigned int height);

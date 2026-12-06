@@ -8,6 +8,8 @@
 #include "MainFrame.hpp"
 #include "WebViewDialog.hpp"
 #include "Plater.hpp"
+#include "GLCanvas3D.hpp" // ORCA: for live preview refresh when toggling "Dim lower layers"
+#include "Slyce/FloatingMenu.hpp" // Slyce: floating menu prototype switch
 #include "MsgDialog.hpp"
 #include "I18N.hpp"
 #include "libslic3r/AppConfig.hpp"
@@ -1175,6 +1177,16 @@ wxBoxSizer *PreferencesDialog::create_item_checkbox(wxString title, wxString too
         }
         else if (param == SETTING_OPENGL_OUTLINE_PERSISTENT) {
             if (m_persistent_outline_color_button) m_persistent_outline_color_button->Enable(checkbox->GetValue());
+        }
+        else if (param == Slyce::FloatingMenu::CONFIG_KEY) {
+            // Slyce: the floating menu stands in for the sidebar, so hide the sidebar while it is on.
+            if (Plater* plater = wxGetApp().plater()) {
+                plater->collapse_sidebar(checkbox->GetValue());
+                if (GLCanvas3D* canvas = plater->get_view3D_canvas3D()) {
+                    canvas->set_as_dirty();
+                    canvas->request_extra_frame();
+                }
+            }
         }
         else if (param == "stealth_mode") {
             bool enabled = app_config->get_stealth_mode();
