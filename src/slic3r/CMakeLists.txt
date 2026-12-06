@@ -568,6 +568,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/PrebuildQueue.hpp
     GUI/Preferences.cpp
     GUI/Preferences.hpp
+    GUI/Slyce/PrinterAccord.cpp
+    GUI/Slyce/PrinterAccord.hpp
     GUI/PresetBundleDialog.cpp
     GUI/PresetBundleDialog.hpp
     GUI/ExportPresetBundleDialog.cpp

@@ -12,7 +12,7 @@ where that is the truth.
 | [0003](0003-cad-kernel-and-solver.md) | CAD: OCCT + SolveSpace `libslvs`, Fusion-style layout | Accepted (kernel inherited; layout work planned) |
 | [0004](0004-fea-solver.md) | Stress simulation: MFEM solver + CGAL mesher, built into the app | Accepted |
 | [0005](0005-bambu-connectivity.md) | Bambu printer connection | Accepted for LAN; cloud rejected for now |
-| [0006](0006-mcp-server.md) | MCP server | Accepted; adopt upstream's `feature/mcp`, then add Slyce tools |
+| [0006](0006-mcp-server.md) | MCP server: adopt upstream's in-app server, gated by [0022](0022-printer-accord.md) | Accepted; upstream server merged by `duo1/upstream-sync` |
 | [0007](0007-nonplanar-printing.md) | Non-planar printing | Research; toolhead measured, feasibility map next (Duo 1) |
 | [0008](0008-gcode-parity-harness.md) | G-code parity harness vs Bambu Studio | Accepted; harness built, parity not yet measured |
 | [0009](0009-fork-history-and-branding.md) | Fork history, branding, copyright headers | Accepted |
@@ -29,6 +29,7 @@ where that is the truth.
 | [0020](0020-tpu-shoe-infills.md) | Infill for TPU and shoes: auxetic added, Schwarz-P and zone grading planned | Auxetic implemented on branch |
 | [0021](0021-cad-for-3d-printing.md) | CAD for printing: mesh tools, fits that print, snap-fits, checks | Proposed |
 | [0100](0100-ui-implementation.md) | UI: floating menu, animations and dot grid drawn in the GL canvas with ImGui; separate windows stay wx (Duo 2) | Proposed; prototype on `duo2/ui-prototype` |
+| [0022](0022-printer-accord.md) | Printer accord: a person approves every print start, upload-and-print and resume while automation can drive Slyce; printer tabs hidden from agents | Implemented on branch `duo1/printer-accord`, not yet tried |
 
 ## Licence compatibility table
 

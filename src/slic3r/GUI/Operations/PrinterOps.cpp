@@ -18,6 +18,7 @@
 #include "slic3r/GUI/MainFrame.hpp"
 #include "slic3r/GUI/PartPlate.hpp"
 #include "slic3r/GUI/Plater.hpp"
+#include "slic3r/GUI/Slyce/PrinterAccord.hpp" // Slyce: printer accord
 #include "slic3r/Utils/IPrinterAgent.hpp"
 #include "slic3r/Utils/PrintHost.hpp"
 
@@ -210,6 +211,17 @@ Outcome<JobCommandSent> send_job_command(MachineObject* printer, JobCommand comm
     if (std::optional<Refusal> refusal = job_command_refusal(printer, command))
         return *refusal;
     JobCommandSent sent{printer->get_dev_name(), printer->print_status};
+    // Slyce: resuming moves the printer again, so while automation can drive Slyce it waits for the person's accord
+    // (decision 0022). Pausing and stopping only make a printer safer and go ahead.
+    if (command == JobCommand::Resume) {
+        Slyce::AccordRequest request;
+        request.action  = Slyce::PrinterAction::ResumePrint;
+        request.printer = printer->get_dev_name();
+        request.file    = printer->subtask_name;
+        if (!Slyce::request_accord(request))
+            return Refusal{RefusalKind::Precondition, "not_approved",
+                           L("The person at the computer did not approve resuming the print.")};
+    }
     const int published = command == JobCommand::Pause  ? printer->command_task_pause() :
                           command == JobCommand::Resume ? printer->command_task_resume() :
                                                           printer->command_task_abort();
