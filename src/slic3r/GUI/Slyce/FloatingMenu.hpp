@@ -36,9 +36,11 @@ public:
     bool  is_shaking() const { return m_shake_x != 0.f || m_shake_y != 0.f; }
     // True while a hold, cut, snap or slide animation needs further frames.
     bool  is_animating() const { return m_animating; }
-    // Physical pixels the canvas's bottom-left widgets (view cube, camera buttons) must move right so they
-    // do not cover a panel there. 0 when no panel reaches that corner. Uses the last drawn frame.
-    float bottom_left_inset(float canvas_height) const;
+    // Physical pixels a canvas widget at the left edge spanning rows [y0, y1] must move right so it does not
+    // cover a panel there (view cube and camera buttons, Preview's plate list). 0 when no panel is in the way.
+    // Uses the panels as drawn in the last frame.
+    float left_inset(float y0, float y1) const;
+    float bottom_left_inset(float canvas_height) const { return left_inset(canvas_height - 200.f * m_drawn_scale, canvas_height); }
 
 private:
     enum class Phase { Whole, Cutting, Split };

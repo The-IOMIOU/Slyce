@@ -55,6 +55,7 @@ constexpr float  GAP         = 12.f; // between two panels side by side
 constexpr float  PANEL_WIDTH = 340.f;
 constexpr float  ROUNDING    = 20.f;
 constexpr float  SNAP_ZONE   = 56.f; // a panel dropped this close to the left or right edge docks there
+constexpr float  TOOLBAR_CLEARANCE = 72.f; // a free panel's default top, clear of the in-canvas toolbar
 
 // Wall-clock seconds. ImGui::GetTime() is not used: Orca caps ImGui's DeltaTime at 1/60 s per frame
 // (ImGuiWrapper::new_frame), so on a canvas drawing fewer than 60 frames a second ImGui's clock runs slow
@@ -198,16 +199,14 @@ void FloatingMenu::save_layout() const
     wxGetApp().app_config->set(LAYOUT_KEY, out.str());
 }
 
-float FloatingMenu::bottom_left_inset(float canvas_height) const
+float FloatingMenu::left_inset(float y0, float y1) const
 {
     if (!enabled())
         return 0.f;
-    // The view cube and the three camera buttons stand in a band this high above the bottom edge.
-    const float band  = 200.f * m_drawn_scale;
-    float       inset = 0.f;
+    float inset = 0.f;
     for (int i = 0; i < m_drawn_count; ++i) {
         const Rect& r = m_drawn[i];
-        if (r.x < MARGIN * m_drawn_scale + 1.f && r.y + r.h > canvas_height - band)
+        if (r.x < MARGIN * m_drawn_scale + 1.f && r.y < y1 && r.y + r.h > y0)
             inset = std::max(inset, r.x + r.w + MARGIN * m_drawn_scale);
     }
     return inset;
@@ -464,16 +463,36 @@ void FloatingMenu::draw_tabs(float scale)
         ImGui::OpenPopup("##slyce_more_popup");
     ImGui::PopStyleVar();
 
-    ImGui::PushStyleColor(ImGuiCol_PopupBg, to_vec4(COL_SECTION));
-    ImGui::PushStyleColor(ImGuiCol_Header, to_vec4(COL_SELECTED));
-    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, to_vec4(COL_HOVER));
+    // The "..." list: a small panel in the menu's own style.
+    ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, 12.f * scale);
+    ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, 1.f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6.f * scale, 6.f * scale));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.f * scale, 2.f * scale));
+    ImGui::PushStyleColor(ImGuiCol_PopupBg, to_vec4(COL_PANEL));
+    ImGui::PushStyleColor(ImGuiCol_Border, to_vec4(COL_PANEL_BORDER));
     if (ImGui::BeginPopup("##slyce_more_popup")) {
-        for (const Tab& tab : more_tabs)
-            if (frame->slyce_has_tab(tab.id) && ImGui::Selectable(tab.label.c_str(), current == tab.id))
+        const float w = 150.f * scale;
+        for (const Tab& tab : more_tabs) {
+            if (!frame->slyce_has_tab(tab.id))
+                continue;
+            ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.f, 0.5f));
+            const bool sel = current == tab.id;
+            ImGui::PushStyleColor(ImGuiCol_Button, sel ? to_vec4(COL_SELECTED) : ImVec4(0.f, 0.f, 0.f, 0.f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, to_vec4(COL_HOVER));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, to_vec4(COL_SELECTED));
+            ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(sel ? COL_TEXT : COL_TEXT_SOFT));
+            ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.f);
+            if (ImGui::Button((tab.label + "##more_" + tab.id).c_str(), ImVec2(w, 30.f * scale))) {
                 select_tab(tab.id);
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::PopStyleVar(2);
+            ImGui::PopStyleColor(4);
+        }
         ImGui::EndPopup();
     }
-    ImGui::PopStyleColor(3);
+    ImGui::PopStyleColor(2);
+    ImGui::PopStyleVar(4);
     ImGui::Dummy(ImVec2(0.f, 6.f * scale));
 }
 
@@ -500,7 +519,10 @@ void FloatingMenu::draw_main_contents(float scale)
         for (size_t i = 0; i < names.size(); ++i) {
             const ImVec2 p  = ImGui::GetCursorScreenPos();
             const float  lh = ImGui::GetTextLineHeight();
-            ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(p.x + 5.f * scale, p.y + lh * 0.5f), 5.f * scale, filament_colour(i), 16);
+            const ImVec2 dot(p.x + 5.f * scale, p.y + lh * 0.5f);
+            ImGui::GetWindowDrawList()->AddCircleFilled(dot, 5.f * scale, filament_colour(i), 16);
+            // A faint ring keeps black and very dark filaments visible on the graphite panel.
+            ImGui::GetWindowDrawList()->AddCircle(dot, 5.f * scale, IM_COL32(255, 255, 255, 60), 16, std::max(1.f, scale));
             ImGui::SetCursorScreenPos(ImVec2(p.x + 20.f * scale, p.y));
             ImGui::TextUnformatted(names[i].c_str());
             // Under the name, so a long filament name never pushes it out of the panel.
@@ -587,7 +609,8 @@ void FloatingMenu::render(GLCanvas3D& canvas)
         p1.dock       = Dock::Free;
         p1.content_h  = 0.f;
         p1.fx         = (right ? r0.x + r0.w + GAP * scale : r0.x - GAP * scale - r0.w) / scale;
-        p1.fy         = r0.y / scale;
+        // Below the in-canvas toolbar, which runs along the top edge.
+        p1.fy         = std::max(r0.y / scale, TOOLBAR_CLEARANCE);
         p1.anim_from  = r0;
         p1.anim_start = now;
         save_layout();

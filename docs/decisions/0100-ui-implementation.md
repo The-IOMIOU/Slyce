@@ -98,7 +98,7 @@ window of its own.**
 | Floating menu: panels, dock left/right, hold-to-split, blade, join | ImGui windows and draw list | `src/slic3r/GUI/Slyce/FloatingMenu.*`, rendered from `GLCanvas3D::_render_overlays()` |
 | Screen shake | Offset `glViewport` for the 3D view and an offset for the dots and panels, for the 420 ms of the cut | `GLCanvas3D::_render_frame()`; the scene cache is skipped while shaking |
 | Dot-grid viewport | Fragment shader `slyce_dots` (GLSL 110 and 140) in the background pass, screen space | `resources/shaders/*/slyce_dots.*`, `GLCanvas3D::_render_background()` |
-| Adaptive bed grid (5 cm / 1 cm / 1 mm) | Three prebuilt `GLModel` line sets per plate, chosen by the camera's pixels per mm | `PartPlate`; **not in the prototype**, comes with the theme step |
+| Adaptive bed grid (5 cm / 1 cm / 1 mm) | Three `GLModel` line sets per plate (every line at 50, 10 and 1 mm), built on first use while the Slyce look is on. Each frame picks the finest step whose lines are at least 40 px apart (DPI-scaled) at the middle of the bed and draws the next coarser step bold | `PartPlate::slyce_grid_level()`, `PartPlate::render_grid()` |
 | Red errors, blue notices in the viewport | Restyled ImGui notifications (`NotificationManager`) | Alerts step |
 | Settings window, multi-monitor workspace windows | wx windows (`DPIDialog`/`DPIFrame`) with Orca widgets, custom-painted where needed | Later steps |
 | Simulate / Design shells | Same rule: in-canvas panels in ImGui, separate windows in wx | Later steps |
