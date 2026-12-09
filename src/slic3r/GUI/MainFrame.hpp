@@ -441,6 +441,17 @@ public:
     void        select_tab(wxPanel* panel);
     void        select_tab(const wxString& id = wxString());
     void        request_select_tab(const wxString& id);
+    // Slyce: the floating menu (Slyce/FloatingMenu) stands in for the tab strip and the Slice/Print buttons
+    // while the "Floating menu (prototype)" switch is on. These let it read and drive them.
+    void        slyce_apply_theme();          // after the switch changes: colours, Calibration button, tab strip
+    void        slyce_update_tab_row();       // hides the tab strip on Prepare/Preview while the switch is on
+    bool        slyce_has_tab(const wxString& id) const;
+    wxString    slyce_current_tab() const;
+    bool        slyce_can_slice() const;
+    bool        slyce_can_print() const;
+    wxString    slyce_print_label() const;
+    void        slyce_slice();                // what the hidden "Slice plate" button does
+    void        slyce_print();                // what the hidden "Print plate" / "Export G-code" button does
     // post_init() needs the plater's canvas on screen to initialize OpenGL; this pass does not
     // build the settings page.
     void        select_prepare_for_gl_init();
