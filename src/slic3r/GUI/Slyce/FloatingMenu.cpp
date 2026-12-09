@@ -16,7 +16,10 @@
 
 #include "libslic3r/AppConfig.hpp"
 #include "libslic3r/Config.hpp"
+#include "libslic3r/LocalesUtils.hpp"
+#include "libslic3r/Preset.hpp"
 #include "libslic3r/PresetBundle.hpp"
+#include "libslic3r/PrintConfig.hpp"
 #include "libslic3r/format.hpp"
 #include "slic3r/GUI/GLCanvas3D.hpp"
 #include "slic3r/GUI/GUI.hpp"
@@ -24,6 +27,8 @@
 #include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/ImGuiWrapper.hpp"
 #include "slic3r/GUI/MainFrame.hpp"
+#include "slic3r/GUI/Plater.hpp"
+#include "slic3r/GUI/Tab.hpp"
 
 namespace Slic3r { namespace GUI { namespace Slyce {
 
@@ -155,6 +160,98 @@ void select_tab(const wxString& id)
         if (MainFrame* frame = wxGetApp().mainframe)
             frame->request_select_tab(id);
     });
+}
+
+// The edited process preset, or nullptr before the app has loaded one.
+const DynamicPrintConfig* process_config()
+{
+    const PresetBundle* bundle = wxGetApp().preset_bundle;
+    return bundle ? &bundle->prints.get_edited_preset().config : nullptr;
+}
+
+// Writes `values` into the edited process preset the way the Process tab does, so the preset turns
+// dirty, Orca's own checks run (vase mode asks before it changes walls and infill) and the plate reslices.
+void set_process_values(DynamicPrintConfig values)
+{
+    after_frame([values = std::move(values)] {
+        Tab* tab = wxGetApp().get_tab(Preset::TYPE_PRINT);
+        if (tab == nullptr || tab->get_config() == nullptr)
+            return;
+        DynamicPrintConfig conf = *tab->get_config();
+        conf.apply(values);
+        tab->load_config(conf);
+        if (Plater* plater = wxGetApp().plater())
+            plater->on_config_change(*tab->get_config());
+    });
+}
+
+enum class PrintStyle { Standard, FuzzySkin, Vase, NonPlanar, IronedTop };
+
+PrintStyle current_style(const DynamicPrintConfig& c)
+{
+    if (c.opt_bool("spiral_mode"))
+        return PrintStyle::Vase;
+    if (c.opt_enum<FuzzySkinType>("fuzzy_skin") != FuzzySkinType::None)
+        return PrintStyle::FuzzySkin;
+    if (c.opt_enum<IroningType>("ironing_type") != IroningType::NoIroning)
+        return PrintStyle::IronedTop;
+    return PrintStyle::Standard;
+}
+
+DynamicPrintConfig style_values(PrintStyle s)
+{
+    DynamicPrintConfig v;
+    v.set_key_value("spiral_mode", new ConfigOptionBool(s == PrintStyle::Vase));
+    v.set_key_value("fuzzy_skin", new ConfigOptionEnum<FuzzySkinType>(s == PrintStyle::FuzzySkin ? FuzzySkinType::External : FuzzySkinType::None));
+    v.set_key_value("ironing_type", new ConfigOptionEnum<IroningType>(s == PrintStyle::IronedTop ? IroningType::TopSurfaces : IroningType::NoIroning));
+    return v;
+}
+
+// ImGui::PushTextWrapPos() takes a window-local x; this takes a screen x.
+void push_wrap_at(float screen_x) { ImGui::PushTextWrapPos(screen_x - ImGui::GetWindowPos().x); }
+
+// A pill switch as in the mockup: white track with a black knob when on, outline with a grey knob when off.
+bool toggle_switch(const char* id, bool on, bool enabled, float scale)
+{
+    const ImVec2 size(40.f * scale, 24.f * scale);
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const bool clicked = ImGui::InvisibleButton(id, size) && enabled;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float r = size.y * 0.5f;
+    const ImU32 track = !enabled ? COL_OUTLINE : on ? COL_TEXT : COL_OUTLINE;
+    dl->AddRectFilled(p, ImVec2(p.x + size.x, p.y + size.y), track, r);
+    const float kr = 9.f * scale;
+    const float kx = on ? p.x + size.x - 3.f * scale - kr : p.x + 3.f * scale + kr;
+    dl->AddCircleFilled(ImVec2(kx, p.y + r), kr, on ? IM_COL32(10, 10, 11, 255) : COL_TEXT_MUTED, 20);
+    return clicked;
+}
+
+// One row: name, a soft line under it, and a switch at the right edge.
+bool toggle_row(const std::string& name, const std::string& sub, const char* id, bool on, bool enabled, float width, float scale)
+{
+    const float  sw = 40.f * scale;
+    const ImVec2 p  = ImGui::GetCursorScreenPos();
+    push_wrap_at(p.x + width - sw - 12.f * scale);
+    ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(enabled ? COL_TEXT : COL_TEXT_MUTED));
+    ImGui::TextUnformatted(name.c_str());
+    ImGui::PopStyleColor();
+    ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(COL_TEXT_MUTED));
+    ImGui::TextWrapped("%s", sub.c_str());
+    ImGui::PopStyleColor();
+    ImGui::PopTextWrapPos();
+    const float end_y = ImGui::GetCursorScreenPos().y;
+    ImGui::SetCursorScreenPos(ImVec2(p.x + width - sw, p.y + std::max(0.f, (end_y - p.y - 24.f * scale) * 0.5f)));
+    const bool clicked = toggle_switch(id, on, enabled, scale);
+    ImGui::SetCursorScreenPos(ImVec2(p.x, std::max(end_y, ImGui::GetCursorScreenPos().y) + 6.f * scale));
+    ImGui::Dummy(ImVec2(0.f, 0.f));
+    return clicked;
+}
+
+// Until the Settings window (step 5) exists, "More…" and "All settings" bring back Orca's own sidebar,
+// which holds every process setting.
+void open_all_settings()
+{
+    after_frame([] { if (Plater* plater = wxGetApp().plater()) plater->collapse_sidebar(false); });
 }
 
 } // namespace
@@ -505,12 +602,22 @@ void FloatingMenu::draw_section_label(const std::string& text) const
 
 void FloatingMenu::draw_main_contents(float scale)
 {
+    const PresetBundle* bundle = wxGetApp().preset_bundle;
+
     section(scale, [&](float) {
         draw_section_label(_u8L("Printer"));
-        std::string printer;
-        if (const PresetBundle* bundle = wxGetApp().preset_bundle)
-            printer = bundle->printers.get_edited_preset().name;
-        ImGui::TextUnformatted(printer.c_str());
+        if (bundle == nullptr)
+            return;
+        ImGui::TextUnformatted(bundle->printers.get_edited_preset().name.c_str());
+        // Nozzle and plate under the name, as in the mockup.
+        std::string sub;
+        if (const auto* nozzle = bundle->printers.get_edited_preset().config.option<ConfigOptionFloats>("nozzle_diameter"); nozzle && !nozzle->values.empty())
+            sub = format(_u8L("%1% mm nozzle"), float_to_string_decimal_point(nozzle->values.front(), 2));
+        if (!sub.empty()) {
+            ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(COL_TEXT_MUTED));
+            ImGui::TextUnformatted(sub.c_str());
+            ImGui::PopStyleColor();
+        }
     });
 
     section(scale, [&](float) {
@@ -531,6 +638,116 @@ void FloatingMenu::draw_main_contents(float scale)
             // TRN Placeholder for the grams left on a spool, which is not tracked yet (decision 0016).
             ImGui::TextUnformatted(_u8L("grams left: not tracked yet").c_str());
             ImGui::PopStyleColor();
+        }
+    });
+
+    const DynamicPrintConfig* cfg = process_config();
+    if (cfg == nullptr)
+        return;
+
+    section(scale, [&](float width) {
+        draw_section_label(_u8L("Print style"));
+        struct Style { PrintStyle id; std::string name; std::string note; bool ready; };
+        const std::vector<Style> styles {
+            { PrintStyle::Standard,  _u8L("Standard"),   _u8L("Flat layers, every setting available."), true },
+            { PrintStyle::FuzzySkin, _u8L("Fuzzy skin"), _u8L("Textured outer walls; set depth and spacing."), true },
+            { PrintStyle::Vase,      _u8L("Vase"),       _u8L("One continuous spiral wall, no seam."), true },
+            // TRN Print style. Curved (non-planar) layers come with the engine work; the tile is shown disabled until then.
+            { PrintStyle::NonPlanar, _u8L("Non-planar"), _u8L("Curved layers. Not in the engine yet."), false },
+            { PrintStyle::IronedTop, _u8L("Ironed top"), _u8L("Smooth top surfaces with a second hot pass."), true },
+        };
+        const PrintStyle cur  = current_style(*cfg);
+        const float      gap  = 6.f * scale;
+        const float      tile = (width - 2.f * gap) / 3.f;
+        std::string      note;
+        for (size_t i = 0; i <= styles.size(); ++i) {
+            if (i % 3 != 0)
+                ImGui::SameLine(0.f, gap);
+            const bool more = i == styles.size();
+            const bool on   = !more && styles[i].id == cur;
+            const bool ok   = more || styles[i].ready;
+            ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 8.f * scale);
+            ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.f);
+            ImGui::PushStyleColor(ImGuiCol_Border, to_vec4(on ? COL_TEXT : COL_OUTLINE));
+            ImGui::PushStyleColor(ImGuiCol_Button, on ? to_vec4(COL_TEXT) : ImVec4(0.f, 0.f, 0.f, 0.f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, on ? to_vec4(COL_TEXT) : to_vec4(ok ? COL_HOVER : COL_SECTION));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, on ? to_vec4(COL_TEXT) : to_vec4(ok ? COL_SELECTED : COL_SECTION));
+            ImGui::PushStyleColor(ImGuiCol_Text, on ? ImVec4(0.04f, 0.04f, 0.04f, 1.f) : to_vec4(ok ? COL_TEXT_SOFT : COL_TEXT_MUTED));
+            const std::string label = (more ? _u8L("More…") : styles[i].name) + "##slyce_style_" + std::to_string(i);
+            const bool clicked = ImGui::Button(label.c_str(), ImVec2(tile, 32.f * scale));
+            if (ImGui::IsItemHovered())
+                note = more ? _u8L("Every style and setting, searchable.") : styles[i].note;
+            ImGui::PopStyleColor(5);
+            ImGui::PopStyleVar(2);
+            if (clicked && more)
+                open_all_settings();
+            else if (clicked && ok && !on)
+                set_process_values(style_values(styles[i].id));
+        }
+        if (note.empty())
+            for (const Style& s : styles)
+                if (s.id == cur)
+                    note = s.note;
+        ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(COL_TEXT_MUTED));
+        push_wrap_at(ImGui::GetCursorScreenPos().x + width);
+        ImGui::TextWrapped("%s", note.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::PopStyleColor();
+    });
+
+    section(scale, [&](float width) {
+        // TRN Section title of the floating menu; %1% is the name of the process preset.
+        const std::string link  = _u8L("All settings");
+        const float       lw    = ImGui::CalcTextSize(link.c_str()).x;
+        const float       x0    = ImGui::GetCursorScreenPos().x;
+        const float       row_y = ImGui::GetCursorScreenPos().y;
+        // The label wraps short of the link, so a long preset name never runs into it.
+        push_wrap_at(x0 + width - lw - 12.f * scale);
+        ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(COL_TEXT_MUTED));
+        ImGui::TextWrapped("%s", format(_u8L("Process · %1%"), bundle->prints.get_edited_preset().name).c_str());
+        ImGui::PopStyleColor();
+        ImGui::PopTextWrapPos();
+        const float after_y = ImGui::GetCursorScreenPos().y;
+        {
+            // "All settings" at the right end of the label row, as a quiet link.
+            ImGui::SetCursorScreenPos(ImVec2(x0 + width - lw, row_y));
+            ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(ImGui::IsMouseHoveringRect(ImVec2(x0 + width - lw, row_y),
+                ImVec2(x0 + width, row_y + ImGui::GetTextLineHeight())) ? COL_TEXT : COL_TEXT_SOFT));
+            ImGui::TextUnformatted(link.c_str());
+            ImGui::PopStyleColor();
+            if (ImGui::IsItemClicked())
+                open_all_settings();
+            ImGui::SetCursorScreenPos(ImVec2(x0, std::max(after_y, ImGui::GetCursorScreenPos().y)));
+        }
+        const bool raft = cfg->opt_int("raft_layers") > 0;
+        // TRN Subtitle of the "Raft + brim" switch. %1% is the number of raft layers, %2% the brim width in mm.
+        const std::string raft_sub = raft ? format(_u8L("%1% raft layers · %2% mm brim"), cfg->opt_int("raft_layers"),
+                                                   float_to_string_decimal_point(cfg->opt_float("brim_width"), 1))
+                                          : _u8L("2 layers · 10 mm brim around the raft");
+        if (toggle_row(_u8L("Raft + brim"), raft_sub, "##slyce_raft", raft, true, width, scale)) {
+            DynamicPrintConfig v;
+            v.set_key_value("raft_layers", new ConfigOptionInt(raft ? 0 : 2));
+            v.set_key_value("brim_type", new ConfigOptionEnum<BrimType>(raft ? btAutoBrim : btOuterOnly));
+            if (!raft)
+                v.set_key_value("brim_width", new ConfigOptionFloat(10.));
+            set_process_values(std::move(v));
+        }
+        // TRN Switch for an engine feature that is not built yet (decision 0013).
+        toggle_row(_u8L("Wave overhangs"), _u8L("Flat overhangs, no support. Not in the engine yet."), "##slyce_wave", false, false, width, scale);
+        const bool support = cfg->opt_bool("enable_support");
+        const bool tree    = !support || is_tree(cfg->opt_enum<SupportType>("support_type"));
+        const bool plate   = !support || cfg->opt_bool("support_on_build_plate_only");
+        // TRN Subtitles of the "Supports" switch: the support type, and whether supports stand only on the build plate.
+        const std::string support_sub = tree ? (plate ? _u8L("Tree · build plate only") : _u8L("Tree · everywhere"))
+                                             : (plate ? _u8L("Normal · build plate only") : _u8L("Normal · everywhere"));
+        if (toggle_row(_u8L("Supports"), support_sub, "##slyce_support", support, true, width, scale)) {
+            DynamicPrintConfig v;
+            v.set_key_value("enable_support", new ConfigOptionBool(!support));
+            if (!support) {
+                v.set_key_value("support_type", new ConfigOptionEnum<SupportType>(stTreeAuto));
+                v.set_key_value("support_on_build_plate_only", new ConfigOptionBool(true));
+            }
+            set_process_values(std::move(v));
         }
     });
 }
