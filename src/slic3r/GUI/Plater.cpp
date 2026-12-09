@@ -307,6 +307,7 @@
 #include "DeviceCore/DevConfigUtil.h"
 #include "DeviceCore/DevDefs.h"
 #include "BBLTopbar.hpp"
+#include "Slyce/Theme.hpp" // Slyce
 
 namespace fs = boost::filesystem;
 using namespace nlohmann;
@@ -8042,6 +8043,9 @@ Plater::priv::priv(Plater *q, MainFrame *main_frame)
 
             sidebar_layout.is_collapsed = !sidebar.IsShown();
         }
+        // Slyce: the floating menu prototype stands in for the sidebar while it is switched on.
+        if (Slyce::FloatingMenu::enabled())
+            sidebar_layout.is_collapsed = true;
 
         // Keep tracking the current sidebar size, by storing it using `best_size`, which will be stored
         // in the config and re-applied when the app is opened again.
@@ -14820,7 +14824,7 @@ bool Plater::priv::init_collapse_toolbar()
         return true;
 
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     background_data.left = 16;
     background_data.top = 16;
     background_data.right = 16;
