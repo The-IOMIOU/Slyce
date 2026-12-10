@@ -27,8 +27,8 @@
 #include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/ImGuiWrapper.hpp"
 #include "slic3r/GUI/MainFrame.hpp"
-#include "slic3r/GUI/Plater.hpp"
-#include "slic3r/GUI/Tab.hpp"
+#include "ProcessConfig.hpp"
+#include "SettingsWindow.hpp"
 
 namespace Slic3r { namespace GUI { namespace Slyce {
 
@@ -162,29 +162,6 @@ void select_tab(const wxString& id)
     });
 }
 
-// The edited process preset, or nullptr before the app has loaded one.
-const DynamicPrintConfig* process_config()
-{
-    const PresetBundle* bundle = wxGetApp().preset_bundle;
-    return bundle ? &bundle->prints.get_edited_preset().config : nullptr;
-}
-
-// Writes `values` into the edited process preset the way the Process tab does, so the preset turns
-// dirty, Orca's own checks run (vase mode asks before it changes walls and infill) and the plate reslices.
-void set_process_values(DynamicPrintConfig values)
-{
-    after_frame([values = std::move(values)] {
-        Tab* tab = wxGetApp().get_tab(Preset::TYPE_PRINT);
-        if (tab == nullptr || tab->get_config() == nullptr)
-            return;
-        DynamicPrintConfig conf = *tab->get_config();
-        conf.apply(values);
-        tab->load_config(conf);
-        if (Plater* plater = wxGetApp().plater())
-            plater->on_config_change(*tab->get_config());
-    });
-}
-
 enum class PrintStyle { Standard, FuzzySkin, Vase, NonPlanar, IronedTop };
 
 PrintStyle current_style(const DynamicPrintConfig& c)
@@ -247,11 +224,10 @@ bool toggle_row(const std::string& name, const std::string& sub, const char* id,
     return clicked;
 }
 
-// Until the Settings window (step 5) exists, "More…" and "All settings" bring back Orca's own sidebar,
-// which holds every process setting.
-void open_all_settings()
+// Opens the Settings window on `tab`, after the frame.
+void open_all_settings(const char* tab = "")
 {
-    after_frame([] { if (Plater* plater = wxGetApp().plater()) plater->collapse_sidebar(false); });
+    after_frame([tab = std::string(tab)] { SettingsWindow::open(tab); });
 }
 
 } // namespace
@@ -680,7 +656,7 @@ void FloatingMenu::draw_main_contents(float scale)
             ImGui::PopStyleColor(5);
             ImGui::PopStyleVar(2);
             if (clicked && more)
-                open_all_settings();
+                open_all_settings("Styles");
             else if (clicked && ok && !on)
                 set_process_values(style_values(styles[i].id));
         }

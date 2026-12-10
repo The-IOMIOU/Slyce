@@ -308,6 +308,7 @@
 #include "DeviceCore/DevDefs.h"
 #include "BBLTopbar.hpp"
 #include "Slyce/Theme.hpp" // Slyce
+#include "Slyce/ProcessConfig.hpp" // Slyce
 
 namespace fs = boost::filesystem;
 using namespace nlohmann;
@@ -13006,6 +13007,9 @@ void Plater::priv::on_select_preset(wxCommandEvent &evt)
         auto select_flag = combo->GetFlag(selection);
         combo->set_sync_badge(select_flag == (int)PresetComboBox::FilamentAMSType::FROM_AMS);
         q->on_filament_change(idx);
+        // Slyce: bring back the infill pattern remembered for this filament (Settings window).
+        if (idx == 0)
+            Slyce::on_first_filament_selected(preset_name);
     }
     bool select_preset = !combo->selection_is_changed_according_to_physical_printers();
     // TODO: ?
