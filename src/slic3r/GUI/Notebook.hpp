@@ -4,8 +4,10 @@
 //#ifdef _WIN32
 
 #include <cstddef>
+#include <functional>
 #include <initializer_list>
 #include <string>
+#include <utility>
 #include <vector>
 #include <wx/bookctrl.h>
 #include <wx/bitmap.h>
@@ -37,6 +39,8 @@ public:
 
     void OnPaint(wxPaintEvent&);
     void SetSelection(int sel);
+    // Slyce: re-applies the strip and tab colours after the Slyce look is switched on or off.
+    void ApplySlyceTheme();
     void UpdateMode();
     void Rescale();
     bool InsertPage(size_t n, const wxString &text, bool bSelect = false, const std::string &bmp_name = "", const wxBitmap &bmp = wxNullBitmap);
@@ -341,10 +345,14 @@ public:
     {
         const int idx = FindPageByName(id);
         if (idx == wxNOT_FOUND)
-            return false;
+            return !id.empty() && m_page_not_found && m_page_not_found(id); // Slyce
         SetSelection(static_cast<size_t>(idx));
         return true;
     }
+
+    // Slyce: asked when SelectPageByName() finds no page, so that a workspace in its own window is raised.
+    // Returns true when it took care of the page.
+    void SetPageNotFoundHook(std::function<bool(const wxString&)> hook) { m_page_not_found = std::move(hook); }
 
     // Inverse of FindPageByName: index -> id. Empty string for an out-of-range
     // index or a page that was never given an id (e.g. settings Tab pages).
@@ -502,6 +510,7 @@ private:
     void Init();
 
     std::vector<wxString> m_pageNames; // index-parallel to wxBookCtrlBase::m_pages
+    std::function<bool(const wxString&)> m_page_not_found; // Slyce
 
     wxShowEffect m_showEffect,
                  m_hideEffect;

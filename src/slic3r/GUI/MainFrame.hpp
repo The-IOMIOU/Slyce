@@ -52,6 +52,7 @@
 #define TAB_ID_MULTI_DEVICE  "multi_device"
 #define TAB_ID_PROJECT       "project"
 #define TAB_ID_CALIBRATION   "calibration"
+#define TAB_ID_SIMULATE      "simulate" // Slyce: only while the Slyce look is on
 
 #define ENABEL_PRINT_ALL 0
 
@@ -95,6 +96,7 @@ class Plater;
 #ifdef SLIC3R_CAD
 class DesignPanel;
 #endif
+namespace Slyce { class SimulatePanel; } // Slyce
 class MainFrame;
 class WebViewPanel;
 class ParamsDialog;
@@ -441,6 +443,23 @@ public:
     void        select_tab(wxPanel* panel);
     void        select_tab(const wxString& id = wxString());
     void        request_select_tab(const wxString& id);
+    // Slyce: the floating menu (Slyce/FloatingMenu) stands in for the tab strip and the Slice/Print buttons
+    // while the "Floating menu (prototype)" switch is on. These let it read and drive them.
+    void        slyce_apply_theme();          // after the switch changes: colours, Calibration button, tab strip
+    void        slyce_update_tab_row();       // hides the tab strip on Prepare/Preview while the switch is on
+    void        slyce_update_simulate_tab();  // the Simulate page is in the tab bar only while the switch is on
+    bool        slyce_has_tab(const wxString& id) const;
+    wxString    slyce_current_tab() const;
+    bool        slyce_can_slice() const;
+    bool        slyce_can_print() const;
+    wxString    slyce_print_label() const;
+    void        slyce_slice();                // what the hidden "Slice plate" button does
+    void        slyce_print();                // what the hidden "Print plate" / "Export G-code" button does
+    // Slyce: for workspaces in their own windows (Slyce/WorkspaceWindow). take_page() removes the tab's page
+    // from the book and returns it, nullptr if it cannot leave; return_page() puts it back.
+    wxWindow*   slyce_take_page(const wxString& id);
+    void        slyce_return_page(const wxString& id, wxWindow* page, const wxString& label, const std::string& icon);
+    bool        slyce_global_shortcut(const wxKeyEvent& evt); // a global shortcut typed in another window
     // post_init() needs the plater's canvas on screen to initialize OpenGL; this pass does not
     // build the settings page.
     void        select_prepare_for_gl_init();
@@ -532,6 +551,7 @@ public:
 
     LazyPage<CalibrationPanel>* m_calibration_page{ nullptr };
     LazyPage<WebViewPanel>* m_home_page { nullptr };
+    Slyce::SimulatePanel* m_simulate_page { nullptr }; // Slyce: built the first time the Slyce look is on
     LazyPage<PrinterWebView>* m_printer_view_page{nullptr};
     PluginPages           m_plugin_pages;
     wxLogWindow*          m_log_window { nullptr };

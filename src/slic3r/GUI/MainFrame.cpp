@@ -8,6 +8,11 @@
 #include "slic3r/GUI/GUI_Utils.hpp"
 #include <wx/filehistory.h>
 #include "slic3r/GUI/BBLTopbar.hpp"
+#include "slic3r/GUI/Slyce/SimulatePanel.hpp" // Slyce
+#include "slic3r/GUI/Slyce/Theme.hpp" // Slyce
+#include "slic3r/GUI/Slyce/FloatingMenu.hpp" // Slyce
+#include "slic3r/GUI/Slyce/WorkspaceWindow.hpp" // Slyce
+#include <initializer_list>
 #include "libslic3r/Format/bbs_3mf.hpp"
 #include <boost/lexical_cast.hpp>
 #include <optional>
@@ -651,6 +656,7 @@ DPIFrame(NULL, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, BORDERLESS_FRAME_
     // initialize layout from config
     update_layout();
     sizer->SetSizeHints(this);
+    slyce_apply_theme(); // Slyce: title bar, Calibration button and tab strip follow the Slyce look
 
     #ifdef __WXMSW__
     // SetMaximize causes the window to overlap the taskbar, due to the fact this window has wxMAXIMIZE_BOX off
@@ -1336,6 +1342,8 @@ void MainFrame::update_edge_panels()
 void MainFrame::shutdown()
 {
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << "MainFrame::shutdown enter";
+    // Slyce: detached pages come back first, so that they are shut down and destroyed with the rest.
+    Slyce::WorkspaceWindow::redock_all(true);
     m_idle.stop();
     if (ProjectPanel* project = ProjectPanel::if_built())
         project->shutdown();
@@ -1500,6 +1508,10 @@ void MainFrame::init_tabpanel() {
 #endif
     m_tabpanel->Hide();
     m_settings_dialog.set_tabpanel(m_tabpanel);
+    // Slyce: selecting a workspace that is in its own window raises that window.
+    m_tabpanel->SetPageNotFoundHook([](const wxString& id) {
+        return Slyce::FloatingMenu::enabled() && Slyce::WorkspaceWindow::raise(id);
+    });
 
 #ifdef __WXMSW__
     m_tabpanel->Bind(wxEVT_BOOKCTRL_PAGE_CHANGED, [this](wxBookCtrlEvent& e) {
@@ -1518,6 +1530,7 @@ void MainFrame::init_tabpanel() {
         wxWindow* panel = m_tabpanel->GetCurrentPage();
         //wxString page_text = m_tabpanel->GetPageText(sel);
         m_last_selected_tab = m_tabpanel->GetSelectedPageName();
+        CallAfter([this] { slyce_update_tab_row(); }); // Slyce: the floating menu carries the tabs on Prepare/Preview
         if (panel == m_plater) {
             if (m_last_selected_tab == TAB_ID_PREPARE) {
                 wxPostEvent(m_plater, SimpleEvent(EVT_GLVIEWTOOLBAR_3D));
@@ -1669,6 +1682,21 @@ void MainFrame::show_device(bool should_use_native) {
     const bool want_web_device_tab = use_printer_agents && wxGetApp().preset_bundle != nullptr &&
                                      !wxGetApp().preset_bundle->use_bbl_device_tab();
 
+    // Slyce: a Device page in its own window counts as placed. If this layout wants the other Device page,
+    // the one in the window goes back first and the new one takes its place there.
+    const wxWindow* const detached = Slyce::WorkspaceWindow::detached_page(TAB_ID_MONITOR);
+    if (detached != nullptr) {
+        const wxWindow* const wanted = use_printer_agents || should_use_native ? static_cast<const wxWindow*>(m_monitor_page) :
+                                                                                 static_cast<const wxWindow*>(m_printer_view_page);
+        if (detached != wanted) {
+            const std::string key = Slyce::WorkspaceWindow::key_for_tab(TAB_ID_MONITOR);
+            Slyce::WorkspaceWindow::redock(key, true);
+            show_device(should_use_native);
+            Slyce::WorkspaceWindow::detach(key);
+            return;
+        }
+    }
+
     // Remove the extra page before switching to any layout that shouldn't have it.
     if (!want_web_device_tab) {
         if ((idx = m_tabpanel->FindPageByName(TAB_ID_MONITOR_WEB)) != wxNOT_FOUND) {
@@ -1678,13 +1706,13 @@ void MainFrame::show_device(bool should_use_native) {
     }
 
     if (use_printer_agents) {
-        if (!m_monitor_page->in_book()) {
+        if (!m_monitor_page->in_book() && detached != m_monitor_page) {
             if ((idx = m_tabpanel->FindPage(m_printer_view_page)) != wxNOT_FOUND) {
                 m_printer_view_page->Show(false);
                 m_tabpanel->RemovePage(idx);
             }
             m_monitor_page->Show(false);
-            m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_PREVIEW}), TAB_ID_MONITOR, m_monitor_page,
+            m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_SIMULATE, TAB_ID_PREVIEW}) /* Slyce: after Simulate */, TAB_ID_MONITOR, m_monitor_page,
                                    _L("Device"), "tab_monitor_active");
         }
 
@@ -1694,7 +1722,7 @@ void MainFrame::show_device(bool should_use_native) {
                 m_multi_machine_page->Show(false);
                 // Past the web Device tab when it is already there, so enabling multi-machine
                 // later can't wedge this page between the two Device tabs.
-                m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_MONITOR_WEB, TAB_ID_MONITOR}),
+                m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_MONITOR_WEB, TAB_ID_MONITOR, TAB_ID_SIMULATE, TAB_ID_PREVIEW}),
                                        TAB_ID_MULTI_DEVICE, m_multi_machine_page, _L("Multi-device"), "tab_multi_active");
             }
         }
@@ -1708,7 +1736,7 @@ void MainFrame::show_device(bool should_use_native) {
             if ((idx = m_tabpanel->FindPage(m_printer_view_page)) == wxNOT_FOUND) {
                 m_printer_view_page->Show(false);
                 // Immediately right of the native Device tab, not at the end of the tab bar.
-                m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_MONITOR}), TAB_ID_MONITOR_WEB,
+                m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_MONITOR, TAB_ID_SIMULATE, TAB_ID_PREVIEW}), TAB_ID_MONITOR_WEB,
                                        m_printer_view_page, _L("Device (Web)"), "tab_monitor_active");
             } else {
                 m_tabpanel->SetPageText(idx, _L("Device (Web)"));
@@ -1727,7 +1755,7 @@ void MainFrame::show_device(bool should_use_native) {
     }
 
     if (should_use_native) {
-        if (m_monitor_page->in_book()) {
+        if (m_monitor_page->in_book() || detached == m_monitor_page) {
             fit_tab_labels(); // ORCA on printer change - same button layout
             return;
         }
@@ -1739,7 +1767,7 @@ void MainFrame::show_device(bool should_use_native) {
 
         // Insert monitor page
         m_monitor_page->Show(false);
-        m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_PREVIEW}), TAB_ID_MONITOR, m_monitor_page,
+        m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_SIMULATE, TAB_ID_PREVIEW}) /* Slyce: after Simulate */, TAB_ID_MONITOR, m_monitor_page,
                                _L("Device"), "tab_monitor_active");
 
         if (wxGetApp().is_enable_multi_machine()) {
@@ -1759,7 +1787,7 @@ void MainFrame::show_device(bool should_use_native) {
 #endif // _MSW_DARK_MODE
 
     } else {
-        if (m_printer_view_page->in_book()) {
+        if (m_printer_view_page->in_book() || detached == m_printer_view_page) {
             fit_tab_labels(); // ORCA on printer change - same button layout
             return;
         }
@@ -1776,7 +1804,7 @@ void MainFrame::show_device(bool should_use_native) {
             m_tabpanel->RemovePage(idx);
         }
         m_printer_view_page->Show(false);
-        m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_PREVIEW}), TAB_ID_MONITOR, m_printer_view_page,
+        m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_SIMULATE, TAB_ID_PREVIEW}) /* Slyce: after Simulate */, TAB_ID_MONITOR, m_printer_view_page,
                                _L("Device"), "tab_monitor_active");
     }
     fit_tab_labels(); // ORCA on printer change
@@ -2792,6 +2820,8 @@ void MainFrame::on_dpi_changed(const wxRect& suggested_rect)
 #ifdef SLIC3R_CAD
     DesignPanel::when_built([](DesignPanel& design) { design.msw_rescale(); });
 #endif
+    if (m_simulate_page != nullptr) // Slyce
+        m_simulate_page->msw_rescale();
 
     // BBS
 #if 0
@@ -2859,6 +2889,9 @@ void MainFrame::on_sys_color_changed()
 #ifdef SLIC3R_CAD
     DesignPanel::when_built([](DesignPanel& design) { design.on_sys_color_changed(); });
 #endif
+    if (m_simulate_page != nullptr) // Slyce
+        m_simulate_page->sys_color_changed();
+    Slyce::WorkspaceWindow::sys_color_changed_all(); // Slyce
     // update Tabs
     for (auto tab : wxGetApp().tabs_list)
         tab->sys_color_changed();
@@ -4327,6 +4360,8 @@ void MainFrame::prebuild_pages_when_idle()
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << ": prebuild queue: " << m_idle.names();
     m_idle.start();
     m_prebuild_started = true;
+    // Slyce: startup is over, so workspaces that were in their own windows go back there.
+    CallAfter([] { Slyce::WorkspaceWindow::restore_from_config(); });
 }
 
 //BBS
@@ -4390,6 +4425,171 @@ void MainFrame::request_select_tab(const wxString& id)
     wxCommandEvent* evt = new wxCommandEvent(EVT_SELECT_TAB);
     evt->SetString(id);
     wxQueueEvent(this, evt);
+}
+
+// Slyce: see MainFrame.hpp. Off ("Floating menu (prototype)" unchecked) restores Orca's look and layout.
+void MainFrame::slyce_apply_theme()
+{
+#ifndef __APPLE__
+    if (m_topbar != nullptr) {
+        // The Calibration entry moves into the floating menu's "..." list while the Slyce look is on.
+        m_topbar->ShowCalibrationButton(!Slyce::Theme::active());
+        m_topbar->Refresh();
+    }
+#endif
+    // With the look off there are no detached workspaces; they come back before Simulate leaves the tab bar.
+    if (!Slyce::Theme::active())
+        Slyce::WorkspaceWindow::redock_all(false);
+    slyce_update_simulate_tab();
+    if (m_tabpanel != nullptr)
+        m_tabpanel->GetBtnsListCtrl()->ApplySlyceTheme();
+    slyce_update_tab_row();
+}
+
+void MainFrame::slyce_update_simulate_tab()
+{
+    if (m_tabpanel == nullptr || !wxGetApp().is_editor() || Slyce::WorkspaceWindow::is_detached(TAB_ID_SIMULATE))
+        return;
+    const bool want = Slyce::Theme::active();
+    int        idx  = m_tabpanel->FindPageByName(TAB_ID_SIMULATE);
+    if (want && idx == wxNOT_FOUND) {
+        if (m_simulate_page == nullptr)
+            m_simulate_page = new Slyce::SimulatePanel(m_tabpanel);
+        m_simulate_page->Hide();
+        m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_PREVIEW}), TAB_ID_SIMULATE, m_simulate_page, _L("Simulate"),
+                               "tab_simulate_active");
+    } else if (!want && idx != wxNOT_FOUND) {
+        if (m_tabpanel->GetSelection() == idx)
+            m_tabpanel->SelectPageByName(TAB_ID_PREPARE);
+        m_simulate_page->pause();
+        m_simulate_page->Hide();
+        if ((idx = m_tabpanel->FindPageByName(TAB_ID_SIMULATE)) != wxNOT_FOUND)
+            m_tabpanel->RemovePage(static_cast<size_t>(idx));
+    } else
+        return;
+    fit_tab_labels();
+    m_plugin_pages.relayout();
+}
+
+void MainFrame::slyce_update_tab_row()
+{
+    if (m_tabpanel == nullptr)
+        return;
+    const wxString tab  = m_tabpanel->GetSelectedPageName();
+    const bool     hide = Slyce::Theme::active() && (tab == TAB_ID_PREPARE || tab == TAB_ID_PREVIEW);
+    wxWindow*      strip = m_tabpanel->GetBtnsListCtrl();
+    if (strip->IsShown() == !hide)
+        return;
+    strip->Show(!hide);
+    // wxBookCtrlBase leaves no room for a hidden controller, so the page grows into the strip's place.
+    m_tabpanel->SendSizeEvent();
+}
+
+bool MainFrame::slyce_has_tab(const wxString& id) const
+{
+    return m_tabpanel != nullptr && (m_tabpanel->FindPageByName(id) != wxNOT_FOUND || Slyce::WorkspaceWindow::is_detached(id));
+}
+
+wxString MainFrame::slyce_current_tab() const
+{
+    return m_tabpanel != nullptr ? m_tabpanel->GetSelectedPageName() : wxString();
+}
+
+bool MainFrame::slyce_can_slice() const { return m_slice_btn != nullptr && m_slice_btn->IsEnabled(); }
+
+bool MainFrame::slyce_can_print() const { return m_print_btn != nullptr && m_print_btn->IsEnabled(); }
+
+wxString MainFrame::slyce_print_label() const { return m_print_btn != nullptr ? m_print_btn->GetLabel() : wxString(); }
+
+// The buttons stay in the hidden strip and keep their state; clicking them through their own event
+// handler keeps one code path for slicing, the AMS checks and the Print/Export choice.
+static void slyce_click(wxWindow* btn)
+{
+    if (btn == nullptr || !btn->IsEnabled())
+        return;
+    wxCommandEvent evt(wxEVT_BUTTON, btn->GetId());
+    evt.SetEventObject(btn);
+    btn->GetEventHandler()->ProcessEvent(evt);
+}
+
+void MainFrame::slyce_slice() { slyce_click(m_slice_btn); }
+
+void MainFrame::slyce_print() { slyce_click(m_print_btn); }
+
+// A web view cannot move between top-level windows (see PrinterWebView::release_browser). The Device page's
+// own camera web view is not released; it is only ever destroyed after the page is back in the main window.
+static void slyce_release_webview(const wxWindow* page, LazyPage<PrinterWebView>* web_page)
+{
+    if (page == web_page)
+        if (PrinterWebView* view = web_page->get())
+            view->release_browser();
+}
+
+wxWindow* MainFrame::slyce_take_page(const wxString& id)
+{
+    if (m_tabpanel == nullptr)
+        return nullptr;
+    const int idx = m_tabpanel->FindPageByName(id);
+    if (idx == wxNOT_FOUND)
+        return nullptr;
+    wxWindow* const page = m_tabpanel->GetPage(static_cast<size_t>(idx));
+    if (page == m_plater)
+        return nullptr;
+
+    const wxString previous = m_tabpanel->GetSelectedPageName();
+    // The Device tab is activated as a click would do it: that loads the printer's page, and a missing
+    // network plug-in vetoes the switch and offers the install.
+    if (id == TAB_ID_MONITOR && previous != id) {
+        m_tabpanel->SetSelection(static_cast<size_t>(idx));
+        if (m_tabpanel->GetSelection() != idx)
+            return nullptr;
+    }
+    if (m_tabpanel->GetSelectedPageName() == id) {
+        for (const wxString& other : { previous, wxString(TAB_ID_PREPARE), wxString(TAB_ID_PREVIEW), wxString(TAB_ID_HOME) })
+            if (other != id && m_tabpanel->SelectPageByName(other) && m_tabpanel->GetSelectedPageName() == other)
+                break;
+        if (m_tabpanel->GetSelectedPageName() == id)
+            return nullptr;
+    }
+
+    // Built while still in the main window.
+    if (page == m_monitor_page)
+        m_monitor_page->ensure();
+    else if (page == m_printer_view_page)
+        m_printer_view_page->ensure();
+    page->Hide();
+    slyce_release_webview(page, m_printer_view_page);
+    m_tabpanel->RemovePage(static_cast<size_t>(m_tabpanel->FindPage(page)));
+    fit_tab_labels();
+    m_plugin_pages.relayout();
+    return page;
+}
+
+void MainFrame::slyce_return_page(const wxString& id, wxWindow* page, const wxString& label, const std::string& icon)
+{
+    if (m_tabpanel == nullptr || page == nullptr)
+        return;
+    page->Hide();
+    slyce_release_webview(page, m_printer_view_page);
+    page->Reparent(m_tabpanel);
+    // Preview, Simulate, Device, whatever else is in the bar by now.
+    const size_t pos = id == TAB_ID_SIMULATE ? m_tabpanel->PositionAfter({TAB_ID_PREVIEW}) :
+                                               m_tabpanel->PositionAfter({TAB_ID_SIMULATE, TAB_ID_PREVIEW});
+    m_tabpanel->InsertPage(pos, id, page, label, icon);
+    // The theme may have changed while the page was away.
+    wxGetApp().UpdateDarkUIWin(page);
+    fit_tab_labels();
+    m_plugin_pages.relayout();
+}
+
+bool MainFrame::slyce_global_shortcut(const wxKeyEvent& evt)
+{
+    const wxString before  = slyce_current_tab();
+    const bool     handled = handle_global_shortcut(KeyChord::from_event(evt));
+    // Show the page a shortcut switched to.
+    if (handled && slyce_current_tab() != before)
+        Raise();
+    return handled;
 }
 
 int MainFrame::get_calibration_curr_tab() {

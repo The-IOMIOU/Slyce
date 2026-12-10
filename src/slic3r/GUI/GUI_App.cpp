@@ -6,6 +6,7 @@
 #include "libslic3r/Technologies.hpp"
 #include "libslic3r/Platform.hpp"
 #include "GUI_App.hpp"
+#include "slic3r/GUI/Slyce/WorkspaceWindow.hpp" // Slyce
 #include "BBLTopbar.hpp"
 #include "Shortcuts.hpp"
 #include "DeviceCore/DevConfigUtil.h"
@@ -2046,6 +2047,8 @@ bool GUI_App::hot_reload_network_plugin()
     wxWindowDisabler disabler;
 
     if (mainframe) {
+        // Slyce: a Device page in its own window is brought back, which stops it using the plug-in.
+        Slyce::WorkspaceWindow::redock(Slyce::WorkspaceWindow::key_for_tab(TAB_ID_MONITOR), true);
         wxString current_tab = mainframe->m_tabpanel->GetSelectedPageName();
         if (current_tab == TAB_ID_MONITOR) {
             BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << ": navigating away from Monitor tab before unload";
