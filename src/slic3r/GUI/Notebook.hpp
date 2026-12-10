@@ -37,6 +37,8 @@ public:
 
     void OnPaint(wxPaintEvent&);
     void SetSelection(int sel);
+    // Slyce: re-applies the strip and tab colours after the Slyce look is switched on or off.
+    void ApplySlyceTheme();
     void UpdateMode();
     void Rescale();
     bool InsertPage(size_t n, const wxString &text, bool bSelect = false, const std::string &bmp_name = "", const wxBitmap &bmp = wxNullBitmap);

@@ -62,6 +62,7 @@
 #include "slic3r/GUI/KeyChord.hpp"
 #include "slic3r/GUI/MeshUtils.hpp"
 #include "slic3r/GUI/Selection.hpp"
+#include "slic3r/GUI/Slyce/Theme.hpp" // Slyce
 
 namespace Slic3r {
 namespace GUI {
@@ -151,7 +152,7 @@ GLGizmosManager::EType GLGizmosManager::get_gizmo_from_mouse(const Vec2d &mouse_
 
 void GLGizmosManager::switch_gizmos_icon_filename()
 {
-    m_background_texture.metadata.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    m_background_texture.metadata.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     m_background_texture.metadata.left = 16;
     m_background_texture.metadata.top = 16;
     m_background_texture.metadata.right = 16;
@@ -223,7 +224,7 @@ bool GLGizmosManager::init()
         return true;
     init_icon_textures();
 
-    m_background_texture.metadata.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    m_background_texture.metadata.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     m_background_texture.metadata.left = 16;
     m_background_texture.metadata.top = 16;
     m_background_texture.metadata.right = 16;

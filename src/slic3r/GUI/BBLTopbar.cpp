@@ -10,6 +10,7 @@
 #include "slic3r/GUI/Widgets/StateColor.hpp"
 #include <wx/settings.h>
 #include "slic3r/GUI/Widgets/Label.hpp"
+#include "slic3r/GUI/Slyce/Theme.hpp" // Slyce
 #include <wx/image.h>
 #include <wx/string.h>
 #include <cstddef>
@@ -63,7 +64,7 @@ CenteredTitle::CenteredTitle(wxWindow* parent)
     Create(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE);
     Bind(wxEVT_PAINT, [this](wxPaintEvent&) {
         wxBufferedPaintDC dc(this);
-        dc.SetBackground(wxBrush(wxColour(38, 46, 48)));
+        dc.SetBackground(wxBrush(Slyce::Theme::pick(Slyce::Theme::bg(), wxColour(38, 46, 48)))); // Slyce
         dc.Clear();
 
         dc.SetTextForeground(*wxWHITE);
@@ -119,7 +120,7 @@ public:
 
 void BBLTopbarArt::DrawBackground(wxDC& dc, wxWindow* wnd, const wxRect& rect)
 {
-    dc.SetBrush(wxBrush(wxColour(38, 46, 48)));
+    dc.SetBrush(wxBrush(Slyce::Theme::pick(Slyce::Theme::bg(), wxColour(38, 46, 48)))); // Slyce
     wxRect clipRect = rect;
     clipRect.y -= 8;
     clipRect.height += 8;
@@ -181,19 +182,19 @@ void BBLTopbarArt::DrawButton(wxDC& dc, wxWindow* wnd, const wxAuiToolBarItem& i
     {
         if (item.GetState() & wxAUI_BUTTON_STATE_PRESSED)
         {
-            dc.SetPen(wxPen(StateColor::darkModeColorFor("#009688"))); // ORCA
-            dc.SetBrush(wxBrush(StateColor::darkModeColorFor("#009688"))); // ORCA
+            dc.SetPen(wxPen(Slyce::Theme::pick(Slyce::Theme::hover(), StateColor::darkModeColorFor("#009688")))); // ORCA, Slyce: graphite hover
+            dc.SetBrush(wxBrush(Slyce::Theme::pick(Slyce::Theme::hover(), StateColor::darkModeColorFor("#009688")))); // ORCA, Slyce: graphite hover
             dc.DrawRectangle(rect);
         }
         else if ((item.GetState() & wxAUI_BUTTON_STATE_HOVER) || item.IsSticky())
         {
-            dc.SetPen(wxPen(StateColor::darkModeColorFor("#009688"))); // ORCA
-            dc.SetBrush(wxBrush(StateColor::darkModeColorFor("#009688"))); // ORCA
+            dc.SetPen(wxPen(Slyce::Theme::pick(Slyce::Theme::hover(), StateColor::darkModeColorFor("#009688")))); // ORCA, Slyce: graphite hover
+            dc.SetBrush(wxBrush(Slyce::Theme::pick(Slyce::Theme::hover(), StateColor::darkModeColorFor("#009688")))); // ORCA, Slyce: graphite hover
 
             // draw an even lighter background for checked item hovers (since
             // the hover background is the same color as the check background)
             if (item.GetState() & wxAUI_BUTTON_STATE_CHECKED)
-                dc.SetBrush(wxBrush(StateColor::darkModeColorFor("#009688"))); // ORCA
+                dc.SetBrush(wxBrush(Slyce::Theme::pick(Slyce::Theme::hover(), StateColor::darkModeColorFor("#009688")))); // ORCA, Slyce: graphite hover
 
             dc.DrawRectangle(rect);
         }
@@ -201,8 +202,8 @@ void BBLTopbarArt::DrawButton(wxDC& dc, wxWindow* wnd, const wxAuiToolBarItem& i
         {
             // it's important to put this code in an else statement after the
             // hover, otherwise hovers won't draw properly for checked items
-            dc.SetPen(wxPen(StateColor::darkModeColorFor("#009688"))); // ORCA
-            dc.SetBrush(wxBrush(StateColor::darkModeColorFor("#009688"))); // ORCA
+            dc.SetPen(wxPen(Slyce::Theme::pick(Slyce::Theme::hover(), StateColor::darkModeColorFor("#009688")))); // ORCA, Slyce: graphite hover
+            dc.SetBrush(wxBrush(Slyce::Theme::pick(Slyce::Theme::hover(), StateColor::darkModeColorFor("#009688")))); // ORCA, Slyce: graphite hover
             dc.DrawRectangle(rect);
         }
     }
@@ -242,7 +243,7 @@ BBLTopbar::BBLTopbar(wxWindow* pwin, wxFrame* parent)
 void BBLTopbar::Init(wxFrame* parent) 
 {
     auto* art = new BBLTopbarArt();
-    art->SetFont(Label::Body_12);
+    art->SetFont(Slyce::Theme::ui_font(Label::Body_12)); // Slyce: Inter while the Slyce look is on
     SetArtProvider(art);
     m_frame = parent;
     m_skip_popup_file_menu = false;
@@ -336,7 +337,7 @@ void BBLTopbar::Init(wxFrame* parent)
     //this->AddStretchSpacer(1);
 
     m_title_ctrl = new CenteredTitle(this);
-    m_title_ctrl->SetFont(Label::Body_12);
+    m_title_ctrl->SetFont(Slyce::Theme::ui_font(Label::Body_12)); // Slyce
     wxAuiToolBarItem* title_item = this->AddControl(m_title_ctrl, "");
     title_item->SetProportion(1); 
 

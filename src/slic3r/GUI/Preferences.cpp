@@ -6,6 +6,7 @@
 #include "WebViewDialog.hpp"
 #include "Plater.hpp"
 #include "GLCanvas3D.hpp" // ORCA: for live preview refresh when toggling "Dim lower layers"
+#include "Slyce/FloatingMenu.hpp" // Slyce: floating menu prototype switch
 #include "MsgDialog.hpp"
 #include "I18N.hpp"
 #include "libslic3r/AppConfig.hpp"
@@ -1090,6 +1091,20 @@ wxBoxSizer *PreferencesDialog::create_item_checkbox(wxString title, wxString too
         else if (param == SETTING_OPENGL_SCENE_CACHE) {
             if (m_skip_identical_frames_checkbox) m_skip_identical_frames_checkbox->Enable(checkbox->GetValue());
         }
+        else if (param == Slyce::FloatingMenu::CONFIG_KEY) {
+            // Slyce: the floating menu stands in for the sidebar, so hide the sidebar while it is on.
+            if (Plater* plater = wxGetApp().plater()) {
+                plater->collapse_sidebar(checkbox->GetValue());
+                // The canvases are dark while the Slyce look is on: reload their toolbars and colours.
+                wxPostEvent(plater, SimpleEvent(EVT_GLCANVAS_COLOR_MODE_CHANGED));
+                if (GLCanvas3D* canvas = plater->get_view3D_canvas3D()) {
+                    canvas->set_as_dirty();
+                    canvas->request_extra_frame();
+                }
+            }
+            if (MainFrame* frame = wxGetApp().mainframe)
+                frame->slyce_apply_theme();
+        }
         else if (param == "stealth_mode") {
             bool enabled = app_config->get_stealth_mode();
             if (enabled) wxGetApp().on_stealth_mode_enter();
@@ -1701,6 +1716,12 @@ void PreferencesDialog::create_items()
     auto item_darkmode         = create_item_darkmode(_L("Enable dark Mode"), "", "dark_color_mode");
     g_sizer->Add(item_darkmode);
 #endif
+
+    // Slyce: switch for the floating-menu prototype (decision 0100). Off keeps the classic layout.
+    auto item_slyce_menu = create_item_checkbox(_L("Floating menu (prototype)"),
+        _L("Replace the sidebar with the new floating menu over the 3D view. It can be docked left or right and split in two. This is an early prototype."),
+        Slyce::FloatingMenu::CONFIG_KEY);
+    g_sizer->Add(item_slyce_menu);
 
     auto item_single_instance  = create_item_checkbox(_L("Allow only one OrcaSlicer instance"),
     #if __APPLE__

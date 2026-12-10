@@ -8,6 +8,7 @@
 #include "slic3r/GUI/GUI_Utils.hpp"
 #include <wx/filehistory.h>
 #include "slic3r/GUI/BBLTopbar.hpp"
+#include "slic3r/GUI/Slyce/Theme.hpp" // Slyce
 #include "libslic3r/Format/bbs_3mf.hpp"
 #include <boost/lexical_cast.hpp>
 #include <optional>
@@ -651,6 +652,7 @@ DPIFrame(NULL, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, BORDERLESS_FRAME_
     // initialize layout from config
     update_layout();
     sizer->SetSizeHints(this);
+    slyce_apply_theme(); // Slyce: title bar, Calibration button and tab strip follow the Slyce look
 
     #ifdef __WXMSW__
     // SetMaximize causes the window to overlap the taskbar, due to the fact this window has wxMAXIMIZE_BOX off
@@ -1518,6 +1520,7 @@ void MainFrame::init_tabpanel() {
         wxWindow* panel = m_tabpanel->GetCurrentPage();
         //wxString page_text = m_tabpanel->GetPageText(sel);
         m_last_selected_tab = m_tabpanel->GetSelectedPageName();
+        CallAfter([this] { slyce_update_tab_row(); }); // Slyce: the floating menu carries the tabs on Prepare/Preview
         if (panel == m_plater) {
             if (m_last_selected_tab == TAB_ID_PREPARE) {
                 wxPostEvent(m_plater, SimpleEvent(EVT_GLVIEWTOOLBAR_3D));
@@ -4391,6 +4394,66 @@ void MainFrame::request_select_tab(const wxString& id)
     evt->SetString(id);
     wxQueueEvent(this, evt);
 }
+
+// Slyce: see MainFrame.hpp. Off ("Floating menu (prototype)" unchecked) restores Orca's look and layout.
+void MainFrame::slyce_apply_theme()
+{
+#ifndef __APPLE__
+    if (m_topbar != nullptr) {
+        // The Calibration entry moves into the floating menu's "..." list while the Slyce look is on.
+        m_topbar->ShowCalibrationButton(!Slyce::Theme::active());
+        m_topbar->Refresh();
+    }
+#endif
+    if (m_tabpanel != nullptr)
+        m_tabpanel->GetBtnsListCtrl()->ApplySlyceTheme();
+    slyce_update_tab_row();
+}
+
+void MainFrame::slyce_update_tab_row()
+{
+    if (m_tabpanel == nullptr)
+        return;
+    const wxString tab  = m_tabpanel->GetSelectedPageName();
+    const bool     hide = Slyce::Theme::active() && (tab == TAB_ID_PREPARE || tab == TAB_ID_PREVIEW);
+    wxWindow*      strip = m_tabpanel->GetBtnsListCtrl();
+    if (strip->IsShown() == !hide)
+        return;
+    strip->Show(!hide);
+    // wxBookCtrlBase leaves no room for a hidden controller, so the page grows into the strip's place.
+    m_tabpanel->SendSizeEvent();
+}
+
+bool MainFrame::slyce_has_tab(const wxString& id) const
+{
+    return m_tabpanel != nullptr && m_tabpanel->FindPageByName(id) != wxNOT_FOUND;
+}
+
+wxString MainFrame::slyce_current_tab() const
+{
+    return m_tabpanel != nullptr ? m_tabpanel->GetSelectedPageName() : wxString();
+}
+
+bool MainFrame::slyce_can_slice() const { return m_slice_btn != nullptr && m_slice_btn->IsEnabled(); }
+
+bool MainFrame::slyce_can_print() const { return m_print_btn != nullptr && m_print_btn->IsEnabled(); }
+
+wxString MainFrame::slyce_print_label() const { return m_print_btn != nullptr ? m_print_btn->GetLabel() : wxString(); }
+
+// The buttons stay in the hidden strip and keep their state; clicking them through their own event
+// handler keeps one code path for slicing, the AMS checks and the Print/Export choice.
+static void slyce_click(wxWindow* btn)
+{
+    if (btn == nullptr || !btn->IsEnabled())
+        return;
+    wxCommandEvent evt(wxEVT_BUTTON, btn->GetId());
+    evt.SetEventObject(btn);
+    btn->GetEventHandler()->ProcessEvent(evt);
+}
+
+void MainFrame::slyce_slice() { slyce_click(m_slice_btn); }
+
+void MainFrame::slyce_print() { slyce_click(m_print_btn); }
 
 int MainFrame::get_calibration_curr_tab() {
     if (CalibrationPanel* calibration = CalibrationPanel::if_built())
