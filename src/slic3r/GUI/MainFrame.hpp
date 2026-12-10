@@ -455,6 +455,11 @@ public:
     wxString    slyce_print_label() const;
     void        slyce_slice();                // what the hidden "Slice plate" button does
     void        slyce_print();                // what the hidden "Print plate" / "Export G-code" button does
+    // Slyce: for workspaces in their own windows (Slyce/WorkspaceWindow). take_page() removes the tab's page
+    // from the book and returns it, nullptr if it cannot leave; return_page() puts it back.
+    wxWindow*   slyce_take_page(const wxString& id);
+    void        slyce_return_page(const wxString& id, wxWindow* page, const wxString& label, const std::string& icon);
+    bool        slyce_global_shortcut(const wxKeyEvent& evt); // a global shortcut typed in another window
     // post_init() needs the plater's canvas on screen to initialize OpenGL; this pass does not
     // build the settings page.
     void        select_prepare_for_gl_init();

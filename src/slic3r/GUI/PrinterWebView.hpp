@@ -52,6 +52,9 @@ public:
     void OnScriptMessage(wxWebViewEvent& evt);
     void reload();
     void update_mode();
+    // Slyce: destroys the web view until the next Show(), which recreates it and reloads the url. Needed
+    // before the panel moves to another top-level window (a detached workspace).
+    void release_browser();
 
     bool Show(bool show = true) override;
 

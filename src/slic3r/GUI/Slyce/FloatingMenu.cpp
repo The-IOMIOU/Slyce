@@ -13,6 +13,7 @@
 
 #include <imgui/imgui.h>
 #include <wx/string.h>
+#include <wx/utils.h>
 
 #include "libslic3r/AppConfig.hpp"
 #include "libslic3r/Config.hpp"
@@ -29,6 +30,7 @@
 #include "slic3r/GUI/MainFrame.hpp"
 #include "ProcessConfig.hpp"
 #include "SettingsWindow.hpp"
+#include "WorkspaceWindow.hpp"
 
 namespace Slic3r { namespace GUI { namespace Slyce {
 
@@ -536,6 +538,40 @@ void FloatingMenu::draw_tabs(float scale)
         first = false;
         if (flat_button(tab.label + "##tab_" + tab.id, current == tab.id, scale) && current != tab.id)
             select_tab(tab.id);
+        if (WorkspaceWindow::key_for_tab(tab.id) == nullptr)
+            continue;
+        if (WorkspaceWindow::is_detached(tab.id)) {
+            // A dot on the chip of a workspace that is in its own window.
+            const ImVec2 dot(ImGui::GetItemRectMax().x - 4.f * scale, ImGui::GetItemRectMin().y + 4.f * scale);
+            ImGui::GetWindowDrawList()->AddCircleFilled(dot, 2.5f * scale, COL_TEXT_SOFT);
+        } else if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 8.f * scale))
+            m_drag_tab = tab.id;
+    }
+    // A chip dragged out of the menu follows the pointer; dropped outside the menu, it opens its window there.
+    if (!m_drag_tab.empty()) {
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            for (const Tab& tab : main_tabs) {
+                if (m_drag_tab != tab.id)
+                    continue;
+                const ImVec2 text = ImGui::CalcTextSize(tab.label.c_str());
+                const ImVec2 a(mouse.x + 8.f * scale, mouse.y + 8.f * scale);
+                const ImVec2 b(a.x + text.x + 16.f * scale, a.y + text.y + 10.f * scale);
+                ImDrawList*  fg = ImGui::GetForegroundDrawList();
+                fg->AddRectFilled(a, b, COL_SELECTED, 8.f * scale);
+                fg->AddRect(a, b, COL_PANEL_BORDER, 8.f * scale);
+                fg->AddText(ImVec2(a.x + 8.f * scale, a.y + 5.f * scale), COL_TEXT, tab.label.c_str());
+            }
+            m_animating = true;
+        } else {
+            const ImVec2 pos     = ImGui::GetWindowPos();
+            const ImVec2 size    = ImGui::GetWindowSize();
+            const bool   outside = mouse.x < pos.x || mouse.y < pos.y || mouse.x > pos.x + size.x || mouse.y > pos.y + size.y;
+            if (outside && ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+                if (const char* key = WorkspaceWindow::key_for_tab(wxString::FromUTF8(m_drag_tab.c_str())))
+                    after_frame([key = std::string(key), at = wxGetMousePosition()] { WorkspaceWindow::detach(key, at); });
+            m_drag_tab.clear();
+        }
     }
     bool more_selected = false;
     for (const Tab& tab : more_tabs)
@@ -553,23 +589,40 @@ void FloatingMenu::draw_tabs(float scale)
     ImGui::PushStyleColor(ImGuiCol_PopupBg, to_vec4(COL_PANEL));
     ImGui::PushStyleColor(ImGuiCol_Border, to_vec4(COL_PANEL_BORDER));
     if (ImGui::BeginPopup("##slyce_more_popup")) {
-        const float w = 150.f * scale;
-        for (const Tab& tab : more_tabs) {
-            if (!frame->slyce_has_tab(tab.id))
-                continue;
+        // Workspaces that can move to their own window and are not in one: key and entry text.
+        std::vector<std::pair<const char*, std::string>> openable;
+        for (const Tab& tab : main_tabs) {
+            const char* key = WorkspaceWindow::key_for_tab(tab.id);
+            if (key != nullptr && frame->slyce_has_tab(tab.id) && !WorkspaceWindow::is_detached(tab.id))
+                // TRN Entry of the floating menu's "..." list. %1% is a page name, "Device" or "Simulate".
+                openable.emplace_back(key, Slic3r::format(_u8L("Open %1% in its own window"), tab.label));
+        }
+        float w = 150.f * scale;
+        for (const auto& entry : openable)
+            w = std::max(w, ImGui::CalcTextSize(entry.second.c_str()).x + 16.f * scale);
+        auto item = [w, scale](const std::string& label, bool sel) {
             ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.f, 0.5f));
-            const bool sel = current == tab.id;
             ImGui::PushStyleColor(ImGuiCol_Button, sel ? to_vec4(COL_SELECTED) : ImVec4(0.f, 0.f, 0.f, 0.f));
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, to_vec4(COL_HOVER));
             ImGui::PushStyleColor(ImGuiCol_ButtonActive, to_vec4(COL_SELECTED));
             ImGui::PushStyleColor(ImGuiCol_Text, to_vec4(sel ? COL_TEXT : COL_TEXT_SOFT));
             ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.f);
-            if (ImGui::Button((tab.label + "##more_" + tab.id).c_str(), ImVec2(w, 30.f * scale))) {
+            const bool clicked = ImGui::Button(label.c_str(), ImVec2(w, 30.f * scale));
+            ImGui::PopStyleVar(2);
+            ImGui::PopStyleColor(4);
+            return clicked;
+        };
+        for (const Tab& tab : more_tabs) {
+            if (frame->slyce_has_tab(tab.id) && item(tab.label + "##more_" + tab.id, current == tab.id)) {
                 select_tab(tab.id);
                 ImGui::CloseCurrentPopup();
             }
-            ImGui::PopStyleVar(2);
-            ImGui::PopStyleColor(4);
+        }
+        for (const auto& [key, label] : openable) {
+            if (item(label + "##open_" + key, false)) {
+                after_frame([key = std::string(key)] { WorkspaceWindow::detach(key); });
+                ImGui::CloseCurrentPopup();
+            }
         }
         ImGui::EndPopup();
     }

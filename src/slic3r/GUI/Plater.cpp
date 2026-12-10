@@ -308,6 +308,7 @@
 #include "DeviceCore/DevDefs.h"
 #include "BBLTopbar.hpp"
 #include "Slyce/Theme.hpp" // Slyce
+#include "slic3r/GUI/Slyce/WorkspaceWindow.hpp" // Slyce
 #include "Slyce/ProcessConfig.hpp" // Slyce
 
 namespace fs = boost::filesystem;
@@ -22445,7 +22446,8 @@ void Plater::pop_warning_and_go_to_device_page(wxString printer_name, PrinterWar
     printer_name.Replace("Bambu Lab", "", false);
     wxString content;
     MainFrame* frame       = wxGetApp().mainframe;
-    bool       device_page = frame != nullptr && frame->m_monitor_page->in_book();
+    bool       device_page = frame != nullptr && (frame->m_monitor_page->in_book() ||
+                                                  Slyce::WorkspaceWindow::detached_page(TAB_ID_MONITOR) == frame->m_monitor_page); // Slyce
     if (type == PrinterWarningType::NOT_CONNECTED) {
         if (device_page) {
             content = wxString::Format(_L("Printer not connected. Please go to the device page to connect %s before syncing."),

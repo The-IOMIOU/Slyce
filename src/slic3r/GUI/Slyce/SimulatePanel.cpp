@@ -1115,8 +1115,10 @@ wxWindow* SimulatePanel::build_left(wxWindow* parent)
     back->SetFont(link);
     back->SetCursor(wxCursor(wxCURSOR_HAND));
     back->Bind(wxEVT_LEFT_UP, [](wxMouseEvent& e) {
-        if (MainFrame* frame = wxGetApp().mainframe)
+        if (MainFrame* frame = wxGetApp().mainframe) {
             frame->request_select_tab(TAB_ID_PREPARE);
+            frame->Raise(); // the page may be in its own window
+        }
         e.Skip();
     });
     head->Add(back, 0, wxALIGN_CENTER_VERTICAL);

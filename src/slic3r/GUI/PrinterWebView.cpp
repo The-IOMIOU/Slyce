@@ -201,9 +201,21 @@ void PrinterWebView::create_browser()
     update_mode();
 }
 
+// Slyce: wxWebViewEdge binds to the top-level window it is created in and unbinds from the one it is
+// destroyed in, so it must not outlive a move to another window.
+void PrinterWebView::release_browser()
+{
+    if (m_browser == nullptr)
+        return;
+    m_browser->Destroy(); // also removes it from the sizer
+    m_browser       = nullptr;
+    m_reset_on_show = true;
+}
+
 void PrinterWebView::reset_browser()
 {
-    m_browser->Destroy(); // also removes it from the sizer
+    if (m_browser != nullptr)
+        m_browser->Destroy(); // also removes it from the sizer
     create_browser();
     GetSizer()->Add(m_browser, wxSizerFlags().Expand().Proportion(1));
     Layout();
@@ -238,7 +250,7 @@ void PrinterWebView::load_url(wxString& url, wxString apikey)
     m_url_loaded = false;
     m_handler = create_printer_webview_handler(*this);
 
-    if (this->IsShown()) {
+    if (this->IsShown() && m_browser != nullptr) {
         //ORCA: m_url_deferred will be cleared on load success
         //m_url_deferred.clear();
         m_browser->LoadURL(url);
@@ -253,7 +265,7 @@ bool PrinterWebView::Show(bool show)
 {
     if (show && std::exchange(m_reset_on_show, false))
         reset_browser();
-    if (show && !m_url_deferred.empty()) {
+    if (show && !m_url_deferred.empty() && m_browser != nullptr) {
         m_browser->LoadURL(m_url_deferred);
         //ORCA: m_url_deferred will be cleared on load success
         //m_url_deferred.clear();
@@ -263,12 +275,14 @@ bool PrinterWebView::Show(bool show)
 
 void PrinterWebView::reload()
 {
-    m_browser->Reload();
+    if (m_browser != nullptr)
+        m_browser->Reload();
 }
 
 void PrinterWebView::update_mode()
 {
-    m_browser->EnableAccessToDevTools(wxGetApp().app_config->get_bool("developer_mode"));
+    if (m_browser != nullptr)
+        m_browser->EnableAccessToDevTools(wxGetApp().app_config->get_bool("developer_mode"));
 }
 
 /**
