@@ -173,7 +173,10 @@ private:
     GLModel m_logo_triangles;
     GLModel m_gridlines;
     GLModel m_gridlines_bolder;
-    std::vector<GLModel> m_imex_copy_zones;        // blue tint (Wong #56B4E9)
+    // Slyce: every line of the bed grid at 50, 10 and 1 mm, built on first use while the Slyce look is on.
+    std::array<GLModel, 3> m_slyce_grid;
+    bool m_slyce_grid_valid { false };
+    std::vector<GLModel> m_imex_copy_zones;       // blue tint (Wong #56B4E9)
     std::vector<GLModel> m_imex_mirror_zones;      // orange tint (Wong #E69F00)
     std::vector<BoundingBoxf3> m_imex_secondary_zone_boxes; // secondary (copy/mirror) zone rects — objects blocked here
     std::vector<BoundingBoxf3> m_imex_collision_zones;      // carriage danger strips inside primary zone (mm)
@@ -231,6 +234,8 @@ private:
     void calc_exclude_triangles(const ExPolygon& poly);
     void calc_triangles_from_polygon(const ExPolygon &poly, GLModel& render_model);
     void calc_gridlines(const ExPolygon& poly, const BoundingBox& pp_bbox);
+    // Slyce: index into m_slyce_grid of the finest step that is still at least a few pixels apart on screen.
+    int  slyce_grid_level();
     void calc_height_limit();
     void calc_imex_zones();
     void ensure_imex_zones();

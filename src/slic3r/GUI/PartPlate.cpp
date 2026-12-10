@@ -118,6 +118,7 @@
 #include "libslic3r/TriangleMesh.hpp"
 #include "slic3r/GUI/GLCanvas3D.hpp"
 #include "slic3r/GUI/GLModel.hpp"
+#include "slic3r/GUI/Slyce/Theme.hpp" // Slyce
 #include <nlohmann/json.hpp>
 
 class wxFont;
@@ -1632,6 +1633,7 @@ static void init_raycaster_from_model(PickingModel& model)
 void PartPlate::calc_gridlines(const ExPolygon& poly, const BoundingBox& pp_bbox) {
     m_gridlines.reset();
     m_gridlines_bolder.reset();
+    m_slyce_grid_valid = false;
 
     // calculate and generate grid
     int   step          = Bed_2D::calculate_grid_step(pp_bbox, scale_(1.00));
@@ -1650,6 +1652,51 @@ void PartPlate::calc_gridlines(const ExPolygon& poly, const BoundingBox& pp_bbox
 
 	if (!init_model_from_lines(m_gridlines_bolder, lines_bold, GROUND_Z_GRIDLINE))
 		BOOST_LOG_TRIVIAL(error) << __FUNCTION__ << "Unable to create bed grid lines\n";
+}
+
+int PartPlate::slyce_grid_level()
+{
+    static constexpr std::array<double, 3> steps_mm { 50., 10., 1. };
+    const ExPolygon& poly = m_print_polygon;
+    if (poly.contour.empty())
+        return 1;
+
+    if (!m_slyce_grid_valid) {
+        const BoundingBox bbox          = poly.contour.bounding_box();
+        const Vec2d       scaled_origin = Vec2d(scale_(m_origin.x()), scale_(m_origin.y()));
+        const Lines       contour       = to_lines(poly);
+        for (size_t i = 0; i < steps_mm.size(); ++i) {
+            // generate_grid() splits the lines into thin and bold; at one level they are all the same lines.
+            const auto grid  = Bed_2D::generate_grid(poly, bbox, scaled_origin, scale_(steps_mm[i]), SCALED_EPSILON);
+            Lines      lines = to_lines(grid[0]);
+            const Lines bold_lines = to_lines(grid[1]);
+            lines.insert(lines.end(), bold_lines.begin(), bold_lines.end());
+            lines.insert(lines.end(), contour.begin(), contour.end());
+            m_slyce_grid[i].reset();
+            if (!init_model_from_lines(m_slyce_grid[i], lines, GROUND_Z_GRIDLINE))
+                BOOST_LOG_TRIVIAL(error) << __FUNCTION__ << "Unable to create Slyce bed grid lines\n";
+        }
+        m_slyce_grid_valid = true;
+    }
+
+    // Screen pixels per millimetre at the middle of the bed, along the longer of the two bed axes.
+    const Camera&             camera = wxGetApp().plater()->get_camera();
+    const std::array<int, 4>& vp     = camera.get_viewport();
+    const Matrix4d            pv     = camera.get_projection_matrix().matrix() * camera.get_view_matrix().matrix();
+    const Vec2d               c      = unscale(poly.contour.bounding_box().center());
+    auto to_screen = [&](double x, double y) {
+        const Vec4d p = pv * Vec4d(x, y, 0., 1.);
+        return Vec2d(0.5 * p.x() / p.w() * vp[2], 0.5 * p.y() / p.w() * vp[3]);
+    };
+    const Vec2d  o          = to_screen(c.x(), c.y());
+    const double px_per_mm  = std::max((to_screen(c.x() + 1., c.y()) - o).norm(), (to_screen(c.x(), c.y() + 1.) - o).norm());
+    // A step is shown once its lines are this many pixels apart: the default view of a usual bed shows
+    // 5 cm, as in the mockup, and 1 mm only appears close in.
+    const double min_spacing = 40. * wxGetApp().imgui()->get_style_scaling();
+    for (int i = int(steps_mm.size()) - 1; i > 0; --i)
+        if (steps_mm[i] * px_per_mm >= min_spacing)
+            return i;
+    return 0;
 }
 
 void PartPlate::calc_height_limit() {
@@ -2481,10 +2528,22 @@ void PartPlate::render_grid(bool bottom) {
 		else
             color = m_partplate_list->m_is_dark ? LINE_TOP_DARK_COLOR : LINE_TOP_COLOR;
 	}
-    m_gridlines.set_color(color);
-    m_gridlines.render();
+    // Slyce: the bed grid follows the zoom (docs/ui): 5 cm far out, then 1 cm, then 1 mm close in, each
+    // with the next coarser step drawn bold.
+    GLModel* thin = &m_gridlines;
+    GLModel* bold = &m_gridlines_bolder;
+    if (Slyce::Theme::active()) {
+        const int level = slyce_grid_level();
+        thin            = &m_slyce_grid[level];
+        bold            = level > 0 ? &m_slyce_grid[level - 1] : nullptr;
+    }
+
+    thin->set_color(color);
+    thin->render();
 
     shader->stop_using();
+    if (bold == nullptr)
+        return;
 
     // ORCA: OpenGL Core Profile support
 #if SLIC3R_OPENGL_ES
@@ -2511,8 +2570,8 @@ void PartPlate::render_grid(bool bottom) {
     }
 #endif // !SLIC3R_OPENGL_ES
 
-    m_gridlines_bolder.set_color(color);
-    m_gridlines_bolder.render();
+    bold->set_color(color);
+    bold->render();
 
     shader->stop_using();
 }
@@ -4283,7 +4342,8 @@ void PartPlate::generate_plate_name_texture()
     auto l = Label::sysFont(size, true);
     wxFont* font = &l;
 
-	wxColour foreground(0xf2, 0x75, 0x4e, 0xff);
+	// Slyce: no orange while the Slyce look is on; plate labels use the soft text colour.
+	wxColour foreground = Slyce::Theme::pick(Slyce::Theme::text_soft(), wxColour(0xf2, 0x75, 0x4e, 0xff));
 	if (!m_name_texture.generate_from_text_string(text.ToUTF8().data(), *font, *wxBLACK, foreground)) {
 		BOOST_LOG_TRIVIAL(error) << "PartPlate::generate_plate_name_texture(): generate_from_text_string() failed";
 		return;
@@ -6263,7 +6323,8 @@ void PartPlateList::generate_icon_textures()
 			else
 				file_name = std::to_string(i+1);
 
-			wxColour foreground(0xf2, 0x75, 0x4e, 0xff);
+			// Slyce: no orange while the Slyce look is on; plate labels use the soft text colour.
+			wxColour foreground = Slyce::Theme::pick(Slyce::Theme::text_soft(), wxColour(0xf2, 0x75, 0x4e, 0xff));
 			if (!m_idx_textures[i].generate_from_text_string(file_name, *font, *wxBLACK, foreground)) {
 				BOOST_LOG_TRIVIAL(error) << __FUNCTION__ << boost::format(":load file %1% failed") % file_name;
 			}

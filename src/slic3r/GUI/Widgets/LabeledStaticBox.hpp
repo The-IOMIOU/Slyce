@@ -46,6 +46,9 @@ public:
 
     void SetBorderColor(StateColor const &color);
 
+    // Slyce: fill and label colours for a box drawn outside Orca's palette (the Slyce settings window).
+    void SetBoxColors(StateColor const &background, StateColor const &text);
+
     bool SetFont(const wxFont &set_font) override;
 
     bool Enable(bool enable) override;

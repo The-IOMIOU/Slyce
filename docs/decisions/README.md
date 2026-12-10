@@ -25,6 +25,7 @@ where that is the truth.
 | [0016](0016-filament-inventory.md) | Filament inventory: grams left per spool, subtract what each print used | Proposed |
 | [0017](0017-composable-presets.md) | Composable presets: quality-only layer presets, infill per filament, honeycomb default | Proposed |
 | [0018](0018-design-workspace-fusion-parity.md) | Design workspace laid out and keyed like Fusion, own icons and theme | Accepted; floating panels in Fusion's places |
+| [0100](0100-ui-implementation.md) | UI: floating menu, animations and dot grid drawn in the GL canvas with ImGui; separate windows stay wx (Duo 2) | Proposed; prototype on `duo2/ui-prototype` |
 
 ## Licence compatibility table
 
@@ -53,4 +54,6 @@ the metadata was ambiguous), November 2026.
 | arc-overhang (McCulloch, CNC Kitchen, PrusaSlicer integration) | GPL-3.0 | Yes | Reference |
 | MCP Python SDK | MIT | Yes | MCP server |
 | bambulabs_api, ha-bambulab | MIT | Yes | Protocol reference |
+| Inter 4.1 (rsms/inter), static TTF Regular/Medium/SemiBold/Bold | SIL OFL 1.1; "Inter" is a Reserved Font Name | Yes (fonts bundled unmodified, licence in `resources/fonts/Inter-OFL.txt`) | UI text while the Slyce look is on (Duo 2, [0100](0100-ui-implementation.md)) |
+| Space Grotesk (floriankarsten/space-grotesk, `master` branch 2026-12-06; latest release 2.0.0), static TTF Regular/Medium/Bold | SIL OFL 1.1, no Reserved Font Name | Yes (bundled unmodified, licence in `resources/fonts/SpaceGrotesk-OFL.txt`) | Headings while the Slyce look is on (Duo 2) |
 | OpenBambuAPI | GFDL-1.3 (documentation) | Docs only; we re-implement from it, we do not copy text into code | Protocol reference |

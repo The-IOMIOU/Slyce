@@ -1,4 +1,5 @@
 #include "NotificationManager.hpp"
+#include "Slyce/Theme.hpp" // Slyce
 
 #include "HintNotification.hpp"
 #include "SlicingProgressNotification.hpp"
@@ -202,6 +203,15 @@ NotificationManager::PopNotification::PopNotification(const NotificationData &n,
 	m_WindowBkgColor = ImVec4(1, 1, 1, 1);
     m_TextColor      = ImVec4(.2f, .2f, .2f, 1.0f);
     m_HyperTextColor = ImVec4(0, 0.588, 0.533, 1);
+    // Slyce: the mockup's meaning colours while the Slyce look is on: red errors, blue notices (no orange),
+    // neutral grey for the rest; links are white.
+    if (Slyce::Theme::active()) {
+        m_ErrorColor     = ImGuiWrapper::to_ImVec4(decode_color_to_float_array("#FF453A"));
+        m_WarnColor      = ImGuiWrapper::to_ImVec4(decode_color_to_float_array("#0A84FF"));
+        m_NormalColor    = ImVec4(0.43f, 0.43f, 0.45f, 1.f);
+        m_CurrentColor   = m_NormalColor;
+        m_HyperTextColor = ImVec4(1.f, 1.f, 1.f, 1.f);
+    }
 }
 
 // We cannot call plater()->get_current_canvas3D() from constructor, so we do it here
@@ -271,6 +281,11 @@ void NotificationManager::PopNotification::use_bbl_theme()
 	m_TextColor = m_is_dark ? ImVec4(224 / 255.f, 224 / 255.f, 224 / 255.f, 1.f) : ImVec4(.2f, .2f, .2f, 1.0f);
 	m_HyperTextColor = m_is_dark ? ImVec4(0, 0.588, 0.533, 1) : ImVec4(0, 0.588, 0.533, 1);
 	m_HyperTextColorHover = m_is_dark ? ImVec4(38.f / 255.f, 166.f / 255.f, 154.f / 255.f, 1) : ImVec4(0.f, 129.f / 255.f, 114.f / 255.f, 1); //#26A69A / #008172;
+	if (Slyce::Theme::active()) { // Slyce: graphite panel, white links
+		m_WindowBkgColor      = ImVec4(20 / 255.f, 20 / 255.f, 21 / 255.f, 1.f);
+		m_HyperTextColor      = ImVec4(1.f, 1.f, 1.f, 1.f);
+		m_HyperTextColorHover = ImVec4(0.8f, 0.8f, 0.8f, 1.f);
+	}
 
 	m_is_dark ? push_style_color(ImGuiCol_Border, {62 / 255.f, 62 / 255.f, 69 / 255.f, 1.f}, true, m_current_fade_opacity) : push_style_color(ImGuiCol_Border, m_CurrentColor, true, m_current_fade_opacity);
     push_style_color(ImGuiCol_WindowBg, m_WindowBkgColor, true, m_current_fade_opacity);
@@ -3185,6 +3200,9 @@ void NotificationManager::render_notifications(GLCanvas3D &canvas, float overlay
 
 	int i = 0;
 	for (const auto& notification : m_pop_notifications) {
+        // Slyce: drawn as Slyce alert cards instead (Slyce/AlertBar).
+        if (Slyce::Theme::active() && is_slyce_alert(notification->get_type()))
+            continue;
         if (notification->get_data().level == NotificationLevel::ErrorNotificationLevel || notification->get_data().level == NotificationLevel::SeriousWarningNotificationLevel) {
             notification->bbl_render_block_notification(canvas, bottom_up_last_y, m_move_from_overlay && !m_in_preview, overlay_width * m_scale, right_margin);  // ORCA dont scale margins
             if (notification->get_state() != PopNotification::EState::Finished) 
@@ -3209,6 +3227,54 @@ void NotificationManager::render_notifications(GLCanvas3D &canvas, float overlay
         m_to_delete_after_finish_render = nullptr;
     }
 	m_last_render = GLCanvas3D::timestamp_now();
+}
+
+// Slyce
+bool NotificationManager::is_slyce_alert(NotificationType type)
+{
+    switch (type) {
+    case NotificationType::SlicingError:
+    case NotificationType::SlicingSeriousWarning:
+    case NotificationType::SlicingWarning:
+    case NotificationType::PlaterError:
+    case NotificationType::PlaterWarning:
+    case NotificationType::ValidateError:
+    case NotificationType::ValidateWarning: return true;
+    default: return false;
+    }
+}
+
+std::vector<NotificationManager::SlyceAlert> NotificationManager::slyce_alerts()
+{
+    std::vector<SlyceAlert> out;
+    for (const auto& n : m_pop_notifications) {
+        if (!is_slyce_alert(n->get_type()) || n->is_finished() || n->get_state() == PopNotification::EState::Hidden)
+            continue;
+        const bool error = n->get_data().level == NotificationLevel::ErrorNotificationLevel;
+        out.push_back({ n->slyce_id(), error, n->get_text1(), n->slyce_hypertext() });
+    }
+    // Errors first.
+    std::stable_sort(out.begin(), out.end(), [](const SlyceAlert& a, const SlyceAlert& b) { return a.error && !b.error; });
+    return out;
+}
+
+void NotificationManager::slyce_alert_action(int id)
+{
+    for (const auto& n : m_pop_notifications)
+        if (is_slyce_alert(n->get_type()) && n->slyce_id() == id) {
+            if (n->slyce_click())
+                n->close();
+            return;
+        }
+}
+
+void NotificationManager::slyce_alert_close(int id)
+{
+    for (const auto& n : m_pop_notifications)
+        if (is_slyce_alert(n->get_type()) && n->slyce_id() == id) {
+            n->close();
+            return;
+        }
 }
 
 bool NotificationManager::update_notifications(GLCanvas3D& canvas)

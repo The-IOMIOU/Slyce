@@ -60,6 +60,10 @@ std::pair<bool, std::string> GLShadersManager::init()
     valid &= append_shader("ssao", { prefix + "ssao.vs", prefix + "ssao.fs" });
     // used to render 3D scene background
     valid &= append_shader("background", { prefix + "background.vs", prefix + "background.fs" });
+    // Slyce: dot-grid viewport background of the floating-menu UI (decision 0100)
+#if !SLIC3R_OPENGL_ES
+    valid &= append_shader("slyce_dots", { prefix + "slyce_dots.vs", prefix + "slyce_dots.fs" });
+#endif // !SLIC3R_OPENGL_ES
 #if SLIC3R_OPENGL_ES
     // used to render dashed lines
     valid &= append_shader("dashed_lines", { prefix + "dashed_lines.vs", prefix + "dashed_lines.fs" });
