@@ -1421,6 +1421,7 @@ void SimulatePanel::update_detail_note()
     case SimDetail::Detailed: note = _L("Can run overnight in the background. The actual sliced lines where it fails."); break;
     }
     m_detail_note->SetLabel(note);
+    m_detail_note->Wrap(-1); // wx 3.3 skips a second Wrap() at the same width
     m_detail_note->Wrap(FromDIP(WRAP_W));
     if (wxWindow* section = m_detail_note->GetParent()) {
         section->Layout();
