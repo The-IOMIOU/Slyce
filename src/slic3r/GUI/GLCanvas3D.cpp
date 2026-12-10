@@ -180,6 +180,7 @@
 #include "slic3r/GUI/SceneCache.hpp"
 #include "slic3r/Utils/NetworkAgent.hpp"
 #include "Slyce/Theme.hpp" // Slyce
+#include "Slyce/AlertBar.hpp" // Slyce
 
 #ifdef __WXMSW__
 #if wxUSE_POPUPWIN
@@ -10258,6 +10259,10 @@ void GLCanvas3D::_render_overlays()
             schedule_extra_frame(16);
         }
     }
+
+    // Slyce: slicing errors and warnings as the Slyce alert cards (NotificationManager skips them).
+    if (_is_slyce_menu_shown())
+        Slyce::render_alerts(*this);
 
     //BBS: GUI refactor: GLToolbar
     _render_imgui_select_plate_toolbar();
