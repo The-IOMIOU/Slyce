@@ -13,7 +13,9 @@
 
 #include <boost/any.hpp>
 
+#include <wx/app.h>
 #include <wx/dcbuffer.h>
+#include <wx/evtloop.h>
 #include <wx/dcgraph.h>
 #include <wx/graphics.h>
 #include <wx/panel.h>
@@ -578,6 +580,16 @@ SettingsWindow::SettingsWindow(wxWindow* parent)
     SetMinSize(FromDIP(wxSize(820, 520)));
     CenterOnParent();
 
+    m_refresh_timer.SetOwner(this);
+    Bind(wxEVT_TIMER, [this](wxTimerEvent&) {
+        if (wxTheApp->GetMainLoop() != wxEventLoopBase::GetActive()) {
+            m_refresh_timer.StartOnce(100); // a modal dialog is open: try again after it closes
+            return;
+        }
+        m_refresh_pending = false;
+        refresh();
+    });
+
     // Values may change elsewhere (Process tab, preset switch, objects): re-read when the window is activated.
     Bind(wxEVT_ACTIVATE, [this](wxActivateEvent& e) {
         if (e.GetActive())
@@ -589,6 +601,7 @@ SettingsWindow::SettingsWindow(wxWindow* parent)
 
 SettingsWindow::~SettingsWindow()
 {
+    m_refresh_timer.Stop();
     if (s_window == this)
         s_window = nullptr;
 }
@@ -616,11 +629,10 @@ void SettingsWindow::schedule_refresh()
     if (m_refresh_pending)
         return;
     m_refresh_pending = true;
-    // After the event that asked for it: a field must not be destroyed inside its own handler.
-    CallAfter([this] {
-        m_refresh_pending = false;
-        refresh();
-    });
+    // A refresh rebuilds every field, so it must not run inside a field's own handler. CallAfter is not enough:
+    // a field that rejects a value shows a modal message from its handler, and CallAfter work runs inside that
+    // dialog's nested event loop, destroying the field under its own feet. The timer waits for the main loop.
+    m_refresh_timer.StartOnce(30);
 }
 
 void SettingsWindow::load_config()

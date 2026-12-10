@@ -7,6 +7,7 @@
 #include <vector>
 
 #include <wx/string.h>
+#include <wx/timer.h>
 
 #include "libslic3r/PrintConfig.hpp"
 #include "slic3r/GUI/GUI_Utils.hpp"
@@ -82,6 +83,7 @@ private:
     wxString           m_search;
     DynamicPrintConfig m_config;       // what the rows show and edit
     bool               m_refresh_pending { false };
+    wxTimer            m_refresh_timer; // a refresh waits for the main event loop (see schedule_refresh)
 
     TabList*          m_tabs { nullptr };
     ChipRow*          m_modes { nullptr };
