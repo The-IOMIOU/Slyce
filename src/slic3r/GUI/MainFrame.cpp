@@ -8,6 +8,7 @@
 #include "slic3r/GUI/GUI_Utils.hpp"
 #include <wx/filehistory.h>
 #include "slic3r/GUI/BBLTopbar.hpp"
+#include "slic3r/GUI/Slyce/SimulatePanel.hpp" // Slyce
 #include "slic3r/GUI/Slyce/Theme.hpp" // Slyce
 #include "libslic3r/Format/bbs_3mf.hpp"
 #include <boost/lexical_cast.hpp>
@@ -1687,7 +1688,7 @@ void MainFrame::show_device(bool should_use_native) {
                 m_tabpanel->RemovePage(idx);
             }
             m_monitor_page->Show(false);
-            m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_PREVIEW}), TAB_ID_MONITOR, m_monitor_page,
+            m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_SIMULATE, TAB_ID_PREVIEW}) /* Slyce: after Simulate */, TAB_ID_MONITOR, m_monitor_page,
                                    _L("Device"), "tab_monitor_active");
         }
 
@@ -1742,7 +1743,7 @@ void MainFrame::show_device(bool should_use_native) {
 
         // Insert monitor page
         m_monitor_page->Show(false);
-        m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_PREVIEW}), TAB_ID_MONITOR, m_monitor_page,
+        m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_SIMULATE, TAB_ID_PREVIEW}) /* Slyce: after Simulate */, TAB_ID_MONITOR, m_monitor_page,
                                _L("Device"), "tab_monitor_active");
 
         if (wxGetApp().is_enable_multi_machine()) {
@@ -1779,7 +1780,7 @@ void MainFrame::show_device(bool should_use_native) {
             m_tabpanel->RemovePage(idx);
         }
         m_printer_view_page->Show(false);
-        m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_PREVIEW}), TAB_ID_MONITOR, m_printer_view_page,
+        m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_SIMULATE, TAB_ID_PREVIEW}) /* Slyce: after Simulate */, TAB_ID_MONITOR, m_printer_view_page,
                                _L("Device"), "tab_monitor_active");
     }
     fit_tab_labels(); // ORCA on printer change
@@ -2795,6 +2796,8 @@ void MainFrame::on_dpi_changed(const wxRect& suggested_rect)
 #ifdef SLIC3R_CAD
     DesignPanel::when_built([](DesignPanel& design) { design.msw_rescale(); });
 #endif
+    if (m_simulate_page != nullptr) // Slyce
+        m_simulate_page->msw_rescale();
 
     // BBS
 #if 0
@@ -2862,6 +2865,8 @@ void MainFrame::on_sys_color_changed()
 #ifdef SLIC3R_CAD
     DesignPanel::when_built([](DesignPanel& design) { design.on_sys_color_changed(); });
 #endif
+    if (m_simulate_page != nullptr) // Slyce
+        m_simulate_page->sys_color_changed();
     // update Tabs
     for (auto tab : wxGetApp().tabs_list)
         tab->sys_color_changed();
@@ -4405,9 +4410,35 @@ void MainFrame::slyce_apply_theme()
         m_topbar->Refresh();
     }
 #endif
+    slyce_update_simulate_tab();
     if (m_tabpanel != nullptr)
         m_tabpanel->GetBtnsListCtrl()->ApplySlyceTheme();
     slyce_update_tab_row();
+}
+
+void MainFrame::slyce_update_simulate_tab()
+{
+    if (m_tabpanel == nullptr || !wxGetApp().is_editor())
+        return;
+    const bool want = Slyce::Theme::active();
+    int        idx  = m_tabpanel->FindPageByName(TAB_ID_SIMULATE);
+    if (want && idx == wxNOT_FOUND) {
+        if (m_simulate_page == nullptr)
+            m_simulate_page = new Slyce::SimulatePanel(m_tabpanel);
+        m_simulate_page->Hide();
+        m_tabpanel->InsertPage(m_tabpanel->PositionAfter({TAB_ID_PREVIEW}), TAB_ID_SIMULATE, m_simulate_page, _L("Simulate"),
+                               "tab_simulate_active");
+    } else if (!want && idx != wxNOT_FOUND) {
+        if (m_tabpanel->GetSelection() == idx)
+            m_tabpanel->SelectPageByName(TAB_ID_PREPARE);
+        m_simulate_page->pause();
+        m_simulate_page->Hide();
+        if ((idx = m_tabpanel->FindPageByName(TAB_ID_SIMULATE)) != wxNOT_FOUND)
+            m_tabpanel->RemovePage(static_cast<size_t>(idx));
+    } else
+        return;
+    fit_tab_labels();
+    m_plugin_pages.relayout();
 }
 
 void MainFrame::slyce_update_tab_row()

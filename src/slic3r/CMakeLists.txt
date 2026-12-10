@@ -143,6 +143,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/Slyce/ProcessConfig.hpp
     GUI/Slyce/SettingsWindow.cpp
     GUI/Slyce/SettingsWindow.hpp
+    GUI/Slyce/SimulatePanel.cpp
+    GUI/Slyce/SimulatePanel.hpp
     GUI/ColorPickerDialog.cpp
     GUI/ColorPickerDialog.hpp
     GUI/ActionRegistry.cpp

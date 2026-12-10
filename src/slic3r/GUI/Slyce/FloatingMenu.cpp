@@ -511,6 +511,7 @@ void FloatingMenu::draw_tabs(float scale)
 #endif
     main_tabs.push_back({ TAB_ID_PREPARE, _u8L("Prepare") });
     main_tabs.push_back({ TAB_ID_PREVIEW, _u8L("Preview") });
+    main_tabs.push_back({ TAB_ID_SIMULATE, _u8L("Simulate") });
     main_tabs.push_back({ TAB_ID_MONITOR, _u8L("Device") });
     more_tabs.push_back({ TAB_ID_HOME, _u8L("Home") });
     more_tabs.push_back({ TAB_ID_PROJECT, _u8L("Project") });
@@ -518,12 +519,20 @@ void FloatingMenu::draw_tabs(float scale)
     more_tabs.push_back({ TAB_ID_MULTI_DEVICE, _u8L("Multi-device") });
 
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.f * scale, 4.f * scale));
+    // A tab that does not fit on the row goes to the next one (Design, Prepare, Preview, Simulate and Device can
+    // be wider than the menu).
+    const float row_right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+    auto same_line_if_fits = [&](const std::string& label) {
+        const float w = ImGui::CalcTextSize(label.c_str()).x + 16.f * scale;
+        if (ImGui::GetItemRectMax().x + 4.f * scale + w <= row_right)
+            ImGui::SameLine();
+    };
     bool first = true;
     for (const Tab& tab : main_tabs) {
         if (!frame->slyce_has_tab(tab.id))
             continue;
         if (!first)
-            ImGui::SameLine();
+            same_line_if_fits(tab.label);
         first = false;
         if (flat_button(tab.label + "##tab_" + tab.id, current == tab.id, scale) && current != tab.id)
             select_tab(tab.id);
@@ -531,7 +540,7 @@ void FloatingMenu::draw_tabs(float scale)
     bool more_selected = false;
     for (const Tab& tab : more_tabs)
         more_selected |= current == tab.id;
-    ImGui::SameLine();
+    same_line_if_fits("...");
     if (flat_button("...##slyce_more_tabs", more_selected, scale))
         ImGui::OpenPopup("##slyce_more_popup");
     ImGui::PopStyleVar();

@@ -52,6 +52,7 @@
 #define TAB_ID_MULTI_DEVICE  "multi_device"
 #define TAB_ID_PROJECT       "project"
 #define TAB_ID_CALIBRATION   "calibration"
+#define TAB_ID_SIMULATE      "simulate" // Slyce: only while the Slyce look is on
 
 #define ENABEL_PRINT_ALL 0
 
@@ -95,6 +96,7 @@ class Plater;
 #ifdef SLIC3R_CAD
 class DesignPanel;
 #endif
+namespace Slyce { class SimulatePanel; } // Slyce
 class MainFrame;
 class WebViewPanel;
 class ParamsDialog;
@@ -445,6 +447,7 @@ public:
     // while the "Floating menu (prototype)" switch is on. These let it read and drive them.
     void        slyce_apply_theme();          // after the switch changes: colours, Calibration button, tab strip
     void        slyce_update_tab_row();       // hides the tab strip on Prepare/Preview while the switch is on
+    void        slyce_update_simulate_tab();  // the Simulate page is in the tab bar only while the switch is on
     bool        slyce_has_tab(const wxString& id) const;
     wxString    slyce_current_tab() const;
     bool        slyce_can_slice() const;
@@ -543,6 +546,7 @@ public:
 
     LazyPage<CalibrationPanel>* m_calibration_page{ nullptr };
     LazyPage<WebViewPanel>* m_home_page { nullptr };
+    Slyce::SimulatePanel* m_simulate_page { nullptr }; // Slyce: built the first time the Slyce look is on
     LazyPage<PrinterWebView>* m_printer_view_page{nullptr};
     PluginPages           m_plugin_pages;
     wxLogWindow*          m_log_window { nullptr };

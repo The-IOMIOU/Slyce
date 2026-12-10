@@ -148,6 +148,7 @@ src/slic3r/GUI/GLCanvas3D.cpp
 src/slic3r/GUI/Slyce/AlertBar.cpp
 src/slic3r/GUI/Slyce/FloatingMenu.cpp
 src/slic3r/GUI/Slyce/SettingsWindow.cpp
+src/slic3r/GUI/Slyce/SimulatePanel.cpp
 src/slic3r/GUI/Calibration.cpp
 src/slic3r/GUI/CameraPopup.cpp
 src/slic3r/GUI/ConnectPrinter.cpp
