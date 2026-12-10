@@ -132,6 +132,17 @@ set(SLIC3R_GUI_SOURCES
     GUI/Shortcuts.hpp
     GUI/SpeedDialDialog.cpp
     GUI/SpeedDialDialog.hpp
+    GUI/Slyce/AlertBar.cpp
+    GUI/Slyce/AlertBar.hpp
+    GUI/Slyce/FloatingMenu.cpp
+    GUI/Slyce/FloatingMenu.hpp
+    GUI/Slyce/Theme.cpp
+    GUI/Slyce/Theme.hpp
+    GUI/Slyce/OverlayStyle.hpp
+    GUI/Slyce/ProcessConfig.cpp
+    GUI/Slyce/ProcessConfig.hpp
+    GUI/Slyce/SettingsWindow.cpp
+    GUI/Slyce/SettingsWindow.hpp
     GUI/ColorPickerDialog.cpp
     GUI/ColorPickerDialog.hpp
     GUI/ActionRegistry.cpp

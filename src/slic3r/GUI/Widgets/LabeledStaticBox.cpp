@@ -109,6 +109,17 @@ void LabeledStaticBox::SetBorderColor(StateColor const &color)
     Refresh();
 }
 
+// Slyce
+void LabeledStaticBox::SetBoxColors(StateColor const &background, StateColor const &text)
+{
+    background_color = background;
+    text_color       = text;
+    state_handler.update_binds();
+    SetBackgroundColour(background_color.colorForStates(state_handler.states()));
+    SetForegroundColour(text_color.colorForStates(state_handler.states()));
+    Refresh();
+}
+
 bool LabeledStaticBox::SetFont(const wxFont &set_font)
 {
     m_font = set_font;

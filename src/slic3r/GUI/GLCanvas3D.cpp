@@ -179,6 +179,8 @@
 #include "slic3r/GUI/PartPlate.hpp"
 #include "slic3r/GUI/SceneCache.hpp"
 #include "slic3r/Utils/NetworkAgent.hpp"
+#include "Slyce/Theme.hpp" // Slyce
+#include "Slyce/AlertBar.hpp" // Slyce
 
 #ifdef __WXMSW__
 #if wxUSE_POPUPWIN
@@ -1806,6 +1808,8 @@ bool GLCanvas3D::init()
 }
 
 void GLCanvas3D::on_change_color_mode(bool is_dark, bool reinit) {
+    // Slyce: the Slyce look is dark only, so the canvas (toolbars, icons, ImGui) follows it while it is on.
+    is_dark = is_dark || Slyce::Theme::active();
     m_is_dark = is_dark;
     // Bed color
     m_bed.on_change_color_mode(is_dark);
@@ -2598,7 +2602,14 @@ void GLCanvas3D::_render_frame(bool scene_dirty, bool only_init)
     // and the viewport was set incorrectly, leading to tripping glAsserts further down
     // the road (in apply_projection). That's why the minimum size is forced to 10.
     Camera& camera = wxGetApp().plater()->get_camera();
-    camera.set_viewport(0, 0, std::max(10u, (unsigned int)cnv_size.get_width()), std::max(10u, (unsigned int)cnv_size.get_height()));
+    // Slyce: the floating menu's screen shake offsets the whole 3D view for a few frames (0 otherwise).
+    int shake_x = 0, shake_y = 0;
+    if (_is_slyce_menu_shown() && m_slyce_menu.is_shaking()) {
+        const float s = wxGetApp().imgui()->get_font_size() / 15.f;
+        shake_x = (int)std::lround(m_slyce_menu.shake_x() * s);
+        shake_y = -(int)std::lround(m_slyce_menu.shake_y() * s); // GL viewport y points up
+    }
+    camera.set_viewport(shake_x, shake_y, std::max(10u, (unsigned int)cnv_size.get_width()), std::max(10u, (unsigned int)cnv_size.get_height()));
     camera.apply_viewport();
 
     if (camera.requires_zoom_to_bed) {
@@ -6865,7 +6876,8 @@ static const float cameraProjection[16] = {1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.
 void GLCanvas3D::_render_3d_navigator()
 {
     if (!wxGetApp().show_3d_navigator()) {
-        m_canvas_toolbar_pos[0] = 0;
+        // Slyce: the camera buttons still step aside for the floating menu without the view cube.
+        m_canvas_toolbar_pos[0] = _is_slyce_menu_shown() ? m_slyce_menu.bottom_left_inset(ImGui::GetIO().DisplaySize.y) : 0;
         m_navigator_dragging = false;
         return;
     }
@@ -6902,7 +6914,9 @@ void GLCanvas3D::_render_3d_navigator()
     sc *= (float) dpi / (float) DPI_DEFAULT;
 #endif // WIN32
 
-    const float viewManipulateLeft = 0;
+    // Slyce: beside the floating menu when it is docked in the bottom-left corner, instead of over it.
+    const float slyce_inset        = _is_slyce_menu_shown() ? m_slyce_menu.bottom_left_inset(io.DisplaySize.y) : 0.f;
+    const float viewManipulateLeft = slyce_inset;
     const float viewManipulateTop  = io.DisplaySize.y;
     const float camDistance        = 8.f;
 
@@ -6920,7 +6934,7 @@ void GLCanvas3D::_render_3d_navigator()
     }
 
     const float size  = NAVIGATOR_SIZE * sc;
-    m_canvas_toolbar_pos[0] = size;
+    m_canvas_toolbar_pos[0] = slyce_inset + size;
     const auto result = ImGuizmo::ViewManipulate(cameraView, cameraProjection, ImGuizmo::OPERATION::ROTATE, ImGuizmo::MODE::WORLD, nullptr,
                                                  camDistance, ImVec2(viewManipulateLeft, viewManipulateTop - size), ImVec2(size, size),
                                                  0x00101010);
@@ -7490,7 +7504,7 @@ void GLCanvas3D::_update_slice_error_status()
 void GLCanvas3D::_switch_toolbars_icon_filename()
 {
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     background_data.left = 16;
     background_data.top = 16;
     background_data.right = 16;
@@ -7577,7 +7591,7 @@ bool GLCanvas3D::_init_main_toolbar()
         return true;
 
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     background_data.left = 16;
     background_data.top = 16;
     background_data.right = 16;
@@ -7817,7 +7831,7 @@ bool GLCanvas3D::_init_assemble_view_toolbar()
         return true;
 
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     background_data.left = 16;
     background_data.top = 16;
     background_data.right = 16;
@@ -7874,7 +7888,7 @@ bool GLCanvas3D::_init_separator_toolbar()
         return true;
 
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     background_data.left = 0;
     background_data.top = 0;
     background_data.right = 0;
@@ -7924,7 +7938,7 @@ bool GLCanvas3D::_init_collapse_toolbar()
 
     // Its owner laid it out; the background needs the GL context.
     BackgroundTexture::Metadata background_data;
-    background_data.filename = m_is_dark ? "toolbar_background_dark.png" : "toolbar_background.png";
+    background_data.filename = Slyce::Theme::toolbar_background(m_is_dark); // Slyce: graphite pill while the Slyce look is on
     background_data.left = 16;
     background_data.top = 16;
     background_data.right = 16;
@@ -8699,8 +8713,17 @@ bool GLCanvas3D::_is_scene_cacheable() const
     const GLGizmoBase* gizmo = m_gizmos.get_current();
     const bool cursor_on_layers_bar = is_layers_editing_enabled() &&
         m_layers_editing.bar_rect_contains(*this, (float)m_mouse.position.x(), (float)m_mouse.position.y());
+    // Slyce: a shaking frame is offset and must not be reused.
+    if (_is_slyce_menu_shown() && m_slyce_menu.is_shaking())
+        return false;
     return !m_mouse.dragging && !m_gizmos.is_dragging() && !m_rectangle_selection.is_dragging() &&
            (gizmo == nullptr || !gizmo->render_follows_cursor()) && !cursor_on_layers_bar;
+}
+
+bool GLCanvas3D::_is_slyce_menu_shown() const
+{
+    // Slyce: the floating menu is shown over the Prepare and Preview views.
+    return (m_canvas_type == ECanvasType::CanvasView3D || m_canvas_type == ECanvasType::CanvasPreview) && Slyce::FloatingMenu::enabled();
 }
 
 bool GLCanvas3D::_is_frame_skipping_enabled() const
@@ -8976,6 +8999,24 @@ void GLCanvas3D::_render_background()
         init_data.add_triangle(2, 3, 0);
 
         m_background.init_from(std::move(init_data));
+    }
+
+    // Slyce: dot-grid viewport (docs/ui): flat #0A0A0B with white dots at 17% on a 22 DIP pitch.
+    if (_is_slyce_menu_shown()) {
+        if (GLShaderProgram* dots = wxGetApp().get_shader("slyce_dots"); dots != nullptr) {
+            const float s = wxGetApp().imgui()->get_font_size() / 15.f;
+            const ColorRGBA base = use_error_color ? error_background_color : ColorRGBA(10.f / 255.f, 10.f / 255.f, 11.f / 255.f, 1.f);
+            dots->start_using();
+            dots->set_uniform("base_color", base);
+            dots->set_uniform("dot_color", ColorRGBA(1.f, 1.f, 1.f, 0.17f));
+            dots->set_uniform("pitch", 22.f * s);
+            dots->set_uniform("radius", std::max(1.f, 1.15f * s));
+            dots->set_uniform("offset", Vec2f(m_slyce_menu.shake_x() * s, -m_slyce_menu.shake_y() * s));
+            m_background.render();
+            dots->stop_using();
+            glsafe(::glEnable(GL_DEPTH_TEST));
+            return;
+        }
     }
 
     GLShaderProgram* shader = wxGetApp().get_shader("background");
@@ -10207,6 +10248,22 @@ void GLCanvas3D::_render_overlays()
     _render_assemble_control();
     _render_assemble_info();
 
+    // Slyce: floating menu prototype, drawn first so the canvas's own overlays stay on top of it.
+    if (_is_slyce_menu_shown()) {
+        m_slyce_menu.render(*this);
+        // Keep frames coming while it animates. request_extra_frame() is not enough: it is only read by
+        // on_idle after a render on_idle started itself, so it is lost when a mouse event drew this frame,
+        // and holding the mouse still sends no more events. A dirty overlay plus a timer wakes on_idle.
+        if (m_slyce_menu.is_animating()) {
+            _set_overlay_as_dirty();
+            schedule_extra_frame(16);
+        }
+    }
+
+    // Slyce: slicing errors and warnings as the Slyce alert cards (NotificationManager skips them).
+    if (_is_slyce_menu_shown())
+        Slyce::render_alerts(*this);
+
     //BBS: GUI refactor: GLToolbar
     _render_imgui_select_plate_toolbar();
     _render_plate_switcher();
@@ -10661,7 +10718,9 @@ void GLCanvas3D::_render_imgui_select_plate_toolbar()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, show_scroll ? (6.f * f_scale) : (button_radius + margin_size + frame_padding + ImGui::GetStyle().WindowPadding.x));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, button_radius + margin_size);
 
-    imgui.set_next_window_pos(canvas_w * 0 + 5.0f * f_scale, canvas_h * 0 + y_offset, ImGuiCond_Always, 0, 0); // ORCA Add slight gap on left edge so toolbar looks like floating and it creates separation with sidebar
+    // Slyce: beside the floating menu when a panel stands at the left edge, instead of over it.
+    const float slyce_inset = _is_slyce_menu_shown() ? m_slyce_menu.left_inset(y_offset, y_offset + window_height) : 0.f;
+    imgui.set_next_window_pos(slyce_inset + 5.0f * f_scale, canvas_h * 0 + y_offset, ImGuiCond_Always, 0, 0); // ORCA Add slight gap on left edge so toolbar looks like floating and it creates separation with sidebar
     imgui.set_next_window_size(window_width, window_height, ImGuiCond_Always);
 
     if (show_scroll)

@@ -363,6 +363,13 @@ public:
 	void device_ejected();
 	// renders notifications in queue and deletes expired ones
     void render_notifications(GLCanvas3D &canvas, float overlay_width, float bottom_margin, float right_margin);
+    // Slyce: while the Slyce look is on, slicing, plate and validation errors and warnings are drawn as the
+    // Slyce alert cards (Slyce/AlertBar) instead of Orca's pop-ups. These read and act on them.
+    struct SlyceAlert { int id; bool error; std::string text; std::string action; };
+    std::vector<SlyceAlert> slyce_alerts();
+    void                    slyce_alert_action(int id);
+    void                    slyce_alert_close(int id);
+    static bool             is_slyce_alert(NotificationType type);
 	// finds and closes all notifications of given type
 	void close_notification_of_type(const NotificationType type);
 	// True while a notification of this type is on screen (not closed or finished).
@@ -507,6 +514,10 @@ private:
 		const NotificationType get_type() const { return m_data.type; }
 		const NotificationData& get_data() const { return m_data; }
         std::string             get_text1() const { return m_text1; }
+        // Slyce: id, link text and link action for the Slyce alert cards (Slyce/AlertBar).
+        int                     slyce_id() { if (m_id == 0) m_id = m_id_provider.allocate_id(); return m_id; }
+        std::string             slyce_hypertext() const { return m_hypertext; }
+        bool                    slyce_click() { return on_text_click(); }
 		const bool             is_gray() const { return m_is_gray; }
 		void                   set_gray(bool g) { m_is_gray = g; }
 		virtual bool           compare_text(const std::string& text) const;
