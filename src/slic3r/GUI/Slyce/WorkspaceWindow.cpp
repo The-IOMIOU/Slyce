@@ -37,7 +37,7 @@ const std::array<Workspace, 2> WORKSPACES { {
 std::array<WorkspaceWindow*, 2> s_windows {};
 
 // DIP.
-const wxSize DEFAULT_SIZE(1100, 760);
+const wxSize DEFAULT_SIZE(1440, 860); // the mockups' size; clamped to the display
 const wxSize MINIMUM_SIZE(640, 480);
 
 // App-config keys: the window's rectangle, and whether the workspace is in its window.

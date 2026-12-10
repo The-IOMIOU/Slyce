@@ -88,6 +88,7 @@ private:
     float  m_shake_y{ 0.f };
     bool   m_animating{ false };
     std::string m_drag_tab;        // id of the tab chip being dragged out of the menu, empty when none
+    bool        m_more_open { false }; // the "..." list under the tab row
 };
 
 } // namespace Slyce

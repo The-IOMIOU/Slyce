@@ -577,18 +577,14 @@ void FloatingMenu::draw_tabs(float scale)
     for (const Tab& tab : more_tabs)
         more_selected |= current == tab.id;
     same_line_if_fits("...");
-    if (flat_button("...##slyce_more_tabs", more_selected, scale))
-        ImGui::OpenPopup("##slyce_more_popup");
+    if (flat_button("...##slyce_more_tabs", more_selected || m_more_open, scale)) {
+        m_more_open = !m_more_open;
+        m_animating = true; // draw the list at once, not only after the next mouse move
+    }
     ImGui::PopStyleVar();
 
-    // The "..." list: a small panel in the menu's own style.
-    ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, 12.f * scale);
-    ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, 1.f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6.f * scale, 6.f * scale));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.f * scale, 2.f * scale));
-    ImGui::PushStyleColor(ImGuiCol_PopupBg, to_vec4(COL_PANEL));
-    ImGui::PushStyleColor(ImGuiCol_Border, to_vec4(COL_PANEL_BORDER));
-    if (ImGui::BeginPopup("##slyce_more_popup")) {
+    // The "..." list, opened inside the menu under the tab row.
+    if (m_more_open) {
         // Workspaces that can move to their own window and are not in one: key and entry text.
         std::vector<std::pair<const char*, std::string>> openable;
         for (const Tab& tab : main_tabs) {
@@ -597,9 +593,7 @@ void FloatingMenu::draw_tabs(float scale)
                 // TRN Entry of the floating menu's "..." list. %1% is a page name, "Device" or "Simulate".
                 openable.emplace_back(key, Slic3r::format(_u8L("Open %1% in its own window"), tab.label));
         }
-        float w = 150.f * scale;
-        for (const auto& entry : openable)
-            w = std::max(w, ImGui::CalcTextSize(entry.second.c_str()).x + 16.f * scale);
+        const float w = ImGui::GetContentRegionAvail().x;
         auto item = [w, scale](const std::string& label, bool sel) {
             ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.f, 0.5f));
             ImGui::PushStyleColor(ImGuiCol_Button, sel ? to_vec4(COL_SELECTED) : ImVec4(0.f, 0.f, 0.f, 0.f));
@@ -615,19 +609,16 @@ void FloatingMenu::draw_tabs(float scale)
         for (const Tab& tab : more_tabs) {
             if (frame->slyce_has_tab(tab.id) && item(tab.label + "##more_" + tab.id, current == tab.id)) {
                 select_tab(tab.id);
-                ImGui::CloseCurrentPopup();
+                m_more_open = false;
             }
         }
         for (const auto& [key, label] : openable) {
             if (item(label + "##open_" + key, false)) {
                 after_frame([key = std::string(key)] { WorkspaceWindow::detach(key); });
-                ImGui::CloseCurrentPopup();
+                m_more_open = false;
             }
         }
-        ImGui::EndPopup();
     }
-    ImGui::PopStyleColor(2);
-    ImGui::PopStyleVar(4);
     ImGui::Dummy(ImVec2(0.f, 6.f * scale));
 }
 
