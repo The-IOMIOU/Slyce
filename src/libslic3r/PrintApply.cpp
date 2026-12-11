@@ -818,6 +818,42 @@ PrintObjectRegions::BoundingBox find_modifier_volume_extents(const PrintObjectRe
 
 PrintRegionConfig region_config_from_model_volume(const PrintRegionConfig &default_or_parent_region_config, const DynamicPrintConfig *layer_range_config, const ModelVolume &volume, size_t num_extruders, std::vector<int>& variant_index);
 
+// Slyce (decision 0017): whether the object, the layer range, or a part or modifier in the chain that produced a
+// region (volume, then its parent regions) sets opt_key itself. Such a value wins over the filament's override.
+static bool region_chain_sets(const PrintObjectRegions::LayerRangeRegions &layer_range, const ModelVolume *volume, int parent, const char *opt_key)
+{
+    for (;;) {
+        if (volume->config.has(opt_key))
+            return true;
+        if (const ModelMaterial *material = volume->material(); material != nullptr && material->config.has(opt_key))
+            return true;
+        if (parent < 0)
+            return volume->get_object()->config.has(opt_key) || (layer_range.config != nullptr && layer_range.config->has(opt_key));
+        volume = layer_range.volume_regions[parent].model_volume;
+        parent = layer_range.volume_regions[parent].parent;
+    }
+}
+
+// Slyce (decision 0017): resolve the filament infill overrides into sparse_infill_pattern / sparse_infill_density.
+// Where the chain does not set a key itself, the key comes from the filament that prints this region's sparse infill
+// if that filament sets it, otherwise from the process. The process value is put back explicitly because a modifier
+// or a painted region starts from its parent's config, which may hold a different filament's override.
+static void apply_filament_infill_override(PrintRegionConfig &cfg, const PrintRegionConfig &process,
+                                           const PrintObjectRegions::LayerRangeRegions &layer_range, const ModelVolume *volume, int parent)
+{
+    const size_t idx = size_t(std::max(1, cfg.sparse_infill_filament_id.value) - 1);
+    if (!region_chain_sets(layer_range, volume, parent, "sparse_infill_pattern")) {
+        const auto &over = cfg.filament_sparse_infill_pattern;
+        cfg.sparse_infill_pattern.value = idx < over.size() && !over.is_nil(idx) ? InfillPattern(over.get_at(idx)) : process.sparse_infill_pattern.value;
+    }
+    if (!region_chain_sets(layer_range, volume, parent, "sparse_infill_density")) {
+        const auto &over = cfg.filament_sparse_infill_density;
+        // The same clamping region_config_from_model_volume() applies to a density set anywhere else.
+        const double density = idx < over.size() && !over.is_nil(idx) ? over.get_at(idx) : process.sparse_infill_density.value;
+        cfg.sparse_infill_density.value = density < 0.00011 ? 0. : std::min(density, 100.);
+    }
+}
+
 void print_region_ref_inc(PrintRegion &r) { ++ r.m_ref_cnt; }
 void print_region_ref_reset(PrintRegion &r) { r.m_ref_cnt = 0; }
 int  print_region_ref_cnt(const PrintRegion &r) { return r.m_ref_cnt; }
@@ -877,7 +913,8 @@ bool verify_update_print_object_regions(
                                 // Such parent region does not exist. If it is needed, then we need to reslice.
                                 // Only create new region for a modifier, which actually modifies config of it's parent.
                                 if (PrintRegionConfig config = region_config_from_model_volume(parent_region.region->config(), nullptr, **it_model_volume, num_extruders, variant_index);
-                                    config != parent_region.region->config())
+                                    (apply_filament_infill_override(config, default_region_config, layer_range, *it_model_volume, parent_region_id),
+                                     config != parent_region.region->config()))
                                     // This modifier newly overrides a region, which it did not before. We need to reslice.
                                     return false;
                         }
@@ -886,6 +923,7 @@ bool verify_update_print_object_regions(
                 PrintRegionConfig cfg = region.parent == -1 ?
                     region_config_from_model_volume(default_region_config, layer_range.config, **it_model_volume, num_extruders, variant_index) :
                     region_config_from_model_volume(layer_range.volume_regions[region.parent].region->config(), nullptr, **it_model_volume, num_extruders, variant_index);
+                apply_filament_infill_override(cfg, default_region_config, layer_range, *it_model_volume, region.parent);
                 if (cfg != region.region->config()) {
                     // Region configuration changed.
                     if (print_region_ref_cnt(*region.region) == 0) {
@@ -914,6 +952,7 @@ bool verify_update_print_object_regions(
             cfg.top_surface_filament_id.value = region.extruder_id;
             cfg.bottom_surface_filament_id.value = region.extruder_id;
             cfg.sparse_infill_filament_id.value       = region.extruder_id;
+            apply_filament_infill_override(cfg, default_region_config, layer_range, parent_region.model_volume, parent_region.parent);
             if (cfg != region.region->config()) {
                 // Region configuration changed.
                 if (print_region_ref_cnt(*region.region) == 0) {
@@ -1181,6 +1220,7 @@ static PrintObjectRegions* generate_print_object_regions(
                     if (volume.is_model_part()) {
                         // Add a model volume, assign an existing region or generate a new one.
                         PrintRegionConfig vol_cfg = region_config_from_model_volume(default_region_config, layer_range.config, volume, num_extruders, variant_index);
+                        apply_filament_infill_override(vol_cfg, default_region_config, layer_range, &volume, -1);
                         ObjectID volume_tag = compute_volume_tag(vol_cfg, volume);
                         layer_range.volume_regions.push_back({
                             &volume, -1,
@@ -1202,7 +1242,8 @@ static PrintObjectRegions* generate_print_object_regions(
                                 if (PrintObjectRegions::BoundingBox parent_bbox = find_modifier_volume_extents(layer_range, parent_region_id); parent_bbox.intersects(*bbox)) {
                                     // Only create new region for a modifier, which actually modifies config of it's parent.
                                     if (PrintRegionConfig config = region_config_from_model_volume(parent_region.region->config(), nullptr, volume, num_extruders, variant_index);
-                                        config != parent_region.region->config()) {
+                                        (apply_filament_infill_override(config, default_region_config, layer_range, &volume, parent_region_id),
+                                         config != parent_region.region->config())) {
                                         added = true;
                                         layer_range.volume_regions.push_back({ &volume, parent_region_id, get_create_region(std::move(config)), bbox });
                                     } else if (parent_model_part_id == -1 && parent_volume.is_model_part())
@@ -1231,6 +1272,7 @@ static PrintObjectRegions* generate_print_object_regions(
                     cfg.top_surface_filament_id.value = painted_extruder_id;
                     cfg.bottom_surface_filament_id.value = painted_extruder_id;
                     cfg.sparse_infill_filament_id.value       = painted_extruder_id;
+                    apply_filament_infill_override(cfg, default_region_config, layer_range, parent_region.model_volume, parent_region.parent);
                     layer_range.painted_regions.push_back({ painted_extruder_id, parent_region_id, get_create_region(std::move(cfg))});
                 }
         // Sort the regions by parent region::print_object_region_id() and extruder_id to help the slicing algorithm when applying MM segmentation.

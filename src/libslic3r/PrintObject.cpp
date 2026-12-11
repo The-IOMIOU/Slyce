@@ -1909,6 +1909,9 @@ bool PrintObject::invalidate_state_by_config_options(
             || opt_key == "belt_purge_tower_object") {
             invalidated |= m_print->invalidate_step(psWipeTower);
             invalidated |= m_print->invalidate_step(psGCodeExport);
+        } else if (opt_key == "filament_sparse_infill_pattern" || opt_key == "filament_sparse_infill_density") {
+            // Slyce (0017): resolved into sparse_infill_pattern / sparse_infill_density when the regions are built;
+            // a region whose infill changes gets those keys in its diff, which invalidate what they need.
         } else {
             // for legacy, if we can't handle this option let's invalidate all steps
             this->invalidate_all_steps();

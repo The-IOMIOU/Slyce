@@ -2956,3 +2956,91 @@ TEST_CASE("Each filament's walls keep their own max volumetric speed", "[MultiFi
     REQUIRE(at != std::string::npos);
     CHECK_THAT(std::stod(gcode.substr(at + tag.size())), Catch::Matchers::WithinRel(2.0, 0.01));
 }
+
+// Decision 0017: a filament can bring its own sparse infill. Filament 2 prints the sparse infill and sets
+// honeycomb at 35 %; filament 1 sets nothing. The process asks for grid at 15 %.
+static DynamicPrintConfig filament_infill_config(int infill_filament)
+{
+    return multifilament_config(2, {
+        { "sparse_infill_pattern",          "grid" },
+        { "sparse_infill_density",          "15%" },
+        { "sparse_infill_filament_id",      infill_filament },
+        { "filament_sparse_infill_pattern", "nil,honeycomb" },
+        { "filament_sparse_infill_density", "nil,35%" },
+        { "skirt_loops",                    0 },
+        { "brim_type",                      "no_brim" },
+    });
+}
+
+TEST_CASE("A filament's infill override replaces the process infill where that filament prints it", "[MultiFilament]")
+{
+    Print print;
+    Model model;
+    init_print(std::vector<TriangleMesh>{ cube(20) }, print, model, filament_infill_config(2));
+    const PrintObject &object = *print.objects().front();
+    REQUIRE(object.num_printing_regions() == 1);
+    const PrintRegionConfig &region = object.printing_region(0).config();
+    CHECK(region.sparse_infill_pattern.value == ipHoneycomb);
+    CHECK_THAT(region.sparse_infill_density.value, Catch::Matchers::WithinAbs(35., 1e-9));
+}
+
+TEST_CASE("A filament without an infill override keeps the process infill", "[MultiFilament]")
+{
+    Print print;
+    Model model;
+    init_print(std::vector<TriangleMesh>{ cube(20) }, print, model, filament_infill_config(1));
+    const PrintRegionConfig &region = print.objects().front()->printing_region(0).config();
+    CHECK(region.sparse_infill_pattern.value == ipGrid);
+    CHECK_THAT(region.sparse_infill_density.value, Catch::Matchers::WithinAbs(15., 1e-9));
+}
+
+// Infill set on the object is the user's choice for that object and wins over the filament; a key the object
+// leaves alone still comes from the filament.
+TEST_CASE("Infill set on an object wins over the filament's infill override", "[MultiFilament]")
+{
+    Print print;
+    Model model;
+    const std::vector<std::vector<ConfigBase::SetDeserializeItem>> overrides{ { { "sparse_infill_pattern", "gyroid" } } };
+    init_print(std::vector<TriangleMesh>{ cube(20) }, print, model, filament_infill_config(2), &overrides);
+    const PrintRegionConfig &region = print.objects().front()->printing_region(0).config();
+    CHECK(region.sparse_infill_pattern.value == ipGyroid);
+    CHECK_THAT(region.sparse_infill_density.value, Catch::Matchers::WithinAbs(35., 1e-9));
+}
+
+// Editing the filament preset re-applies the print: the region must follow, and slicing must use the new pattern.
+TEST_CASE("Changing a filament's infill override updates the sliced object", "[MultiFilament]")
+{
+    DynamicPrintConfig config = filament_infill_config(2);
+    // init_print sets this on its own copy; set it here too so the re-apply below differs in the override only.
+    config.set_key_value("gcode_comments", new ConfigOptionBool(true));
+    Print print;
+    Model model;
+    init_print(std::vector<TriangleMesh>{ cube(20) }, print, model, config);
+    REQUIRE(print.objects().front()->printing_region(0).config().sparse_infill_pattern.value == ipHoneycomb);
+    REQUIRE_FALSE(gcode(print).empty());
+
+    config.set_deserialize_strict({ { "filament_sparse_infill_pattern", "nil,gyroid" } });
+    DynamicPrintConfig changed = DynamicPrintConfig::full_print_config();
+    changed.apply(config);
+    print.apply(model, changed);
+    const PrintObject &object = *print.objects().front();
+    CHECK(object.printing_region(0).config().sparse_infill_pattern.value == ipGyroid);
+    // A new pattern redoes the infill, not the slicing of the mesh.
+    CHECK(object.is_step_done(posSlice));
+    CHECK_FALSE(object.is_step_done(posPrepareInfill));
+    CHECK_FALSE(gcode(print).empty());
+    CHECK(object.is_step_done(posInfill));
+}
+
+// With every filament override off, the regions are exactly what the process alone gives.
+TEST_CASE("Filament infill overrides left off change no region", "[MultiFilament]")
+{
+    DynamicPrintConfig with_keys = filament_infill_config(2);
+    with_keys.set_deserialize_strict({ { "filament_sparse_infill_pattern", "nil,nil" }, { "filament_sparse_infill_density", "nil,nil" } });
+    Print print;
+    Model model;
+    init_print(std::vector<TriangleMesh>{ cube(20) }, print, model, with_keys);
+    const PrintRegionConfig &region = print.objects().front()->printing_region(0).config();
+    CHECK(region.sparse_infill_pattern.value == ipGrid);
+    CHECK_THAT(region.sparse_infill_density.value, Catch::Matchers::WithinAbs(15., 1e-9));
+}
