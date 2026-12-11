@@ -64,7 +64,7 @@ Slyce is built by two pairs, each a person working with their own Claude:
 | Test-print raft + brim and wave overhangs on the P1S, then merge their branches | 1 | Waiting for test prints |
 | Stress simulation, the "destruction system" ([0004](../decisions/0004-fea-solver.md)) | 1 | Next after non-planar |
 | Filament inventory: grams left, subtract per print ([0016](../decisions/0016-filament-inventory.md)) | not assigned | Proposed |
-| Composable presets: quality-only layer presets, infill per filament ([0017](../decisions/0017-composable-presets.md)) | not assigned | Proposed |
+| Composable presets: quality-only layer presets, infill per filament ([0017](../decisions/0017-composable-presets.md)) | 1 (engine), 2 (UI) | Filament infill keys in the engine (Duo 1); Settings window to store them in the filament preset (Duo 2); preset layers not started |
 | Bambu LAN agent ([0005](../decisions/0005-bambu-connectivity.md)) and MCP server ([0006](../decisions/0006-mcp-server.md)) | not assigned | Accepted, not started |
 | Phone app ([0015](../decisions/0015-phone-app.md)) | not assigned | Last phase |
 

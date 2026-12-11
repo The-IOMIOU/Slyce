@@ -1593,6 +1593,9 @@ PRINT_CONFIG_CLASS_DEFINE(
     ((ConfigOptionFloatsNullable, filament_ironing_spacing))
     ((ConfigOptionFloatsNullable, filament_ironing_inset))
     ((ConfigOptionFloatsNullable, filament_ironing_speed))
+    // Slyce: filament infill overrides (decision 0017), resolved into sparse_infill_* when regions are built
+    ((ConfigOptionEnumsGenericNullable, filament_sparse_infill_pattern))
+    ((ConfigOptionPercentsNullable, filament_sparse_infill_density))
     // Detect bridging perimeters
     ((ConfigOptionBool, detect_overhang_wall))
     ((ConfigOptionBool, unsupported_wall_last))

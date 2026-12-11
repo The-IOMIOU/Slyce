@@ -134,7 +134,9 @@ bool is_filament_extruder_override_key(const std::string &opt_key)
            opt_key == "filament_ironing_flow" ||
            opt_key == "filament_ironing_spacing" ||
            opt_key == "filament_ironing_inset" ||
-           opt_key == "filament_ironing_speed";
+           opt_key == "filament_ironing_speed" ||
+           opt_key == "filament_sparse_infill_pattern" ||
+           opt_key == "filament_sparse_infill_density";
 }
 
 size_t get_extruder_index(const GCodeConfig& config, unsigned int filament_id)
@@ -4506,6 +4508,34 @@ void PrintConfigDef::init_fff_params()
     def->mode = comAdvanced;
     def->nullable = true;
     def->set_default_value(new ConfigOptionFloatsNullable{ ConfigOptionFloatsNullable::nil_value() });
+
+    // Slyce (decision 0017): a filament can bring its own sparse infill. Nil (the default) uses the process
+    // value; set, it replaces the process value where this filament prints the sparse infill. Infill set on an
+    // object, a part, a modifier or a layer range still wins (see apply_filament_infill_override).
+    {
+        const ConfigOptionDef *pattern = this->get("sparse_infill_pattern");
+        def = this->add_nullable("filament_sparse_infill_pattern", coEnums);
+        def->label         = pattern->label;
+        def->category      = L("Strength");
+        def->tooltip       = L("Filament-specific override for the sparse infill pattern. Leave it off to use the "
+                               "pattern from the process settings.");
+        def->enum_keys_map = pattern->enum_keys_map;
+        def->enum_values   = pattern->enum_values;
+        def->enum_labels   = pattern->enum_labels;
+        def->mode          = comAdvanced;
+        def->set_default_value(new ConfigOptionEnumsGenericNullable(pattern->enum_keys_map, 1, ConfigOptionEnumsGenericNullable::nil_value()));
+    }
+
+    def = this->add_nullable("filament_sparse_infill_density", coPercents);
+    def->label    = L("Sparse infill density");
+    def->category = L("Strength");
+    def->tooltip  = L("Filament-specific override for the sparse infill density. Leave it off to use the "
+                      "density from the process settings.");
+    def->sidetext = "%";
+    def->min      = 0;
+    def->max      = 100;
+    def->mode     = comAdvanced;
+    def->set_default_value(new ConfigOptionPercentsNullable{ ConfigOptionPercentsNullable::nil_value() });
 
     def = this->add("fuzzy_skin", coEnum);
     def->label = L("Fuzzy skin");

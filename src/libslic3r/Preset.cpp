@@ -1646,6 +1646,8 @@ static std::vector<std::string> s_Preset_filament_options {/*"filament_colour", 
     "ironing_fan_speed",
     // Filament ironing overrides
     "filament_ironing_flow", "filament_ironing_spacing", "filament_ironing_inset", "filament_ironing_speed",
+    // Slyce: filament infill overrides (decision 0017)
+    "filament_sparse_infill_pattern", "filament_sparse_infill_density",
     "filament_loading_speed", "filament_loading_speed_start",
     "filament_unloading_speed", "filament_unloading_speed_start", "filament_toolchange_delay", "filament_cooling_moves", "filament_stamping_loading_speed", "filament_stamping_distance",
     "filament_cooling_initial_speed", "filament_cooling_final_speed", "filament_ramming_parameters",
