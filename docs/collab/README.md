@@ -62,7 +62,7 @@ Slyce is built by two pairs, each a person working with their own Claude:
 | Premium UI from the approved mockups ([docs/ui](../ui/README.md)) | 2 | Handed over 2026-12-05 |
 | Design workspace that Fusion users can use without learning: layout, names, shortcuts, marking menu ([0018](../decisions/0018-design-workspace-fusion-parity.md)) | 2 (UI), 1 (missing kernel tools) | Spec written 2026-12-05 |
 | Test-print raft + brim and wave overhangs on the P1S, then merge their branches | 1 | Waiting for test prints |
-| Stress simulation, the "destruction system" ([0004](../decisions/0004-fea-solver.md)) | 1 | Next after non-planar |
+| Stress simulation, the "destruction system" ([0004](../decisions/0004-fea-solver.md)) | 1 | Solver and mesher for stiff parts work (`src/fea`); next: filament strength data, then connecting it to the Simulate screen |
 | Filament inventory: grams left, subtract per print ([0016](../decisions/0016-filament-inventory.md)) | not assigned | Proposed |
 | Composable presets: quality-only layer presets, infill per filament ([0017](../decisions/0017-composable-presets.md)) | not assigned | Proposed |
 | Bambu LAN agent ([0005](../decisions/0005-bambu-connectivity.md)) and MCP server ([0006](../decisions/0006-mcp-server.md)) | not assigned | Accepted, not started |

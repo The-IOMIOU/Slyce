@@ -1,7 +1,8 @@
 <!-- Copyright (c) 2026 Tiberiu Bolohan. Licensed under AGPL-3.0 -->
 # 0004 — Stress simulation: solver and mesher
 
-**Status:** Accepted (2026-11-15). Implementation is phase 5.
+**Status:** Accepted (2026-11-15). The solver and mesher for stiff parts exist as a library (`src/fea`, see
+"What exists" below); nothing in the app uses them yet.
 
 ## Requirements
 
@@ -226,21 +227,46 @@ licence checked); solve times for the detailed level on desktop hardware.
   dependencies are built.
 - Everything runs in-process on a worker thread with progress and cancel, like slicing does.
 
+## What exists (`src/fea`)
+
+The first half of build step 1: a closed surface goes in, movement, stress and the weakest point come out.
+
+- `Material`: the same within a layer, different across layers, with the layers stacked in any direction. It
+  holds no numbers of its own; real filament data is the other half of step 1.
+- `Mesher`: CGAL Mesh_3, keeping sharp edges. Open or self-crossing surfaces are refused, not guessed at.
+- `Solver`: MFEM, quadratic tetrahedra, with supports, forces, gas pressure, own weight and uniform heating. MFEM has no
+  integrator for layered materials, so `StiffnessIntegrator` is ours. A set-up in which the part can still
+  move freely is refused.
+- **What breaks first:** tension within the layer plane, or layers coming apart (tension across them combined with
+  sliding, sum of squares). Sliding needs a shear strength between layers, which data sheets rarely give;
+  without it the result says sliding was not checked. Crushing and buckling are not covered.
+- **Sharp inner corners:** computed stress there keeps rising as the mesh gets finer (on an L-bracket the safety
+  factor went 13.1, 12.0, 10.8 at 4, 2.5 and 1.7 mm). The place is right, the number is not; ratings need a
+  rule for this before they are shown.
+- MFEM is optional for now: without it in the dependency tree the library and its tests are left out.
+
+Solve time, measured 2027-01-01 on the owner's PC (Release, one thread). The number of iterations stays at about 15
+to 20 at every size, because a coarse version of the part is solved exactly as a guide (`TwoLevel`). Factoring that
+coarse version dominates on large parts, and cannot be canceled while it runs.
+
+| Unknowns | Solve |
+| --- | --- |
+| 20 thousand | 0.2 s |
+| 83 thousand | 2 s |
+| 322 thousand | 36 s |
+| 619 thousand | 3 min |
+
 ## Known work and unknowns (not guessed)
 
-- MFEM's stock `ElasticityIntegrator` is isotropic (Lamé λ, μ). Orthotropic printed material
-  needs an integrator that takes the full stiffness tensor rotated into each part's layer frame.
-  That integrator has to be written (a small, testable class), or taken from an existing MFEM
-  example if one is found during implementation; to be checked first.
+- Large parts: a faster coarse solve (better ordering, or algebraic multigrid) if the times above turn out too slow.
 - Impact: start with an equivalent static load (energy method) clearly labelled as an estimate;
   a transient solve is a later step.
 - Internal gas pressure: a pressure traction on the inner surfaces of enclosed cavities. Detecting
   sealed cavities from the sliced geometry (infill + walls) is its own research item.
-- Solver performance for ~10⁵–10⁶ unknowns on desktop hardware: to be measured, not assumed.
 
 ## Validation plan (CI)
 
-Closed-form cases, each with a stated tolerance:
+Closed-form cases, each with a stated tolerance, all in `tests/fea`:
 1. Cantilever, end point load: tip deflection `δ = F L³ / (3 E I)`, root stress `σ = F L c / I`.
 2. Thin-walled cylinder under internal pressure: hoop `σ = p r / t`, axial `σ = p r / (2 t)`.
 3. Thick sphere under pressure (Lamé).

@@ -10,7 +10,7 @@ where that is the truth.
 | [0001](0001-base-slicer.md) | Base slicer: fork OrcaSlicer | Accepted |
 | [0002](0002-ui-stack.md) | UI stack: wxWidgets + OpenGL (inherited) | Accepted |
 | [0003](0003-cad-kernel-and-solver.md) | CAD: OCCT + SolveSpace `libslvs`, Fusion-style layout | Accepted (kernel inherited; layout work planned) |
-| [0004](0004-fea-solver.md) | Stress simulation: MFEM solver + CGAL mesher, built into the app | Accepted |
+| [0004](0004-fea-solver.md) | Stress simulation: MFEM solver + CGAL mesher, built into the app | Accepted; solver library exists, not in the app yet |
 | [0005](0005-bambu-connectivity.md) | Bambu printer connection | Accepted for LAN; cloud rejected for now |
 | [0006](0006-mcp-server.md) | MCP server | Accepted |
 | [0007](0007-nonplanar-printing.md) | Non-planar printing | Research; toolhead measured, feasibility map next (Duo 1) |

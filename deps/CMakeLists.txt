@@ -413,6 +413,7 @@ include(GMP/GMP.cmake)
 include(MPFR/MPFR.cmake)
 include(Eigen/Eigen.cmake)
 include(CGAL/CGAL.cmake)
+include(MFEM/MFEM.cmake)
 
 include(NLopt/NLopt.cmake)
 include(libnoise/libnoise.cmake)
@@ -490,6 +491,7 @@ set(_dep_list
     dep_OpenCV
     dep_Eigen
     dep_CGAL
+    dep_MFEM
     dep_GLFW
     dep_OCCT
     ${PNG_PKG}
