@@ -13,6 +13,7 @@ find_package(libnoise REQUIRED)
 
 add_subdirectory(libslic3r)
 add_subdirectory(bambulan)
+add_subdirectory(fea)
 
 if (SLIC3R_GUI)
     # Before wxWidgets is found, so the automation core builds without wx (see its CMakeLists.txt).
